@@ -19,6 +19,7 @@ import {
   ScrollText,
   History,
   Settings,
+  Database,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -159,6 +160,10 @@ export function Sidebar({ role = 'PEGAWAI', isOpen = false, onClose }: SidebarPr
                 <Link href="/admin/audit-log" onClick={onClose} className={navItemClass('/admin/audit-log')}>
                   <History className="w-4 h-4 text-rose-500" />
                   Jejak Audit Log
+                </Link>
+                <Link href="/admin/database" onClick={onClose} className={navItemClass('/admin/database')}>
+                  <Database className="w-4 h-4 text-emerald-600" />
+                  Cadangan & Database
                 </Link>
               </nav>
             </div>
