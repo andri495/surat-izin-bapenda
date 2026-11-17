@@ -161,6 +161,10 @@ export function Sidebar({ role = 'PEGAWAI', isOpen = false, onClose }: SidebarPr
                   <History className="w-4 h-4 text-rose-500" />
                   Jejak Audit Log
                 </Link>
+                <Link href="/admin/siasn" onClick={onClose} className={navItemClass('/admin/siasn')}>
+                  <Building2 className="w-4 h-4 text-cyan-600" />
+                  Input SIASN / SSCASN
+                </Link>
                 <Link href="/admin/database" onClick={onClose} className={navItemClass('/admin/database')}>
                   <Database className="w-4 h-4 text-emerald-600" />
                   Cadangan & Database

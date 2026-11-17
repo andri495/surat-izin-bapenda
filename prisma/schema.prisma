@@ -193,6 +193,13 @@ model LetterRequest {
   rejectionReason  String?
   revisionNotes    String?
 
+  // SIASN / SSCASN BKN Integration Tracking
+  siasnSynced      Boolean         @default(false)
+  siasnRefNumber   String?         // Nomor Usulan / No. Referensi SIASN BKN
+  siasnSyncedAt    DateTime?       // Tanggal input ke SIASN
+  siasnOperatorNip String?         // NIP Operator / Admin yang input
+  siasnNotes       String?         // Catatan verifikasi SIASN
+
   approvals        Approval[]
   letterDocument   LetterDocument?
   createdAt        DateTime        @default(now())
