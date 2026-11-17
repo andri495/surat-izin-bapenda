@@ -392,17 +392,20 @@ async function main() {
   });
 
   // 8. Sample Letter Requests in various lifecycle stages
-  // Request 1: FULLY APPROVED & ISSUED with PDF and QR Code
+  // Request 1: FULLY APPROVED & ISSUED with PDF and QR Code (Historical 2025)
   const approvedReq = await prisma.letterRequest.upsert({
     where: { requestNumber: 'REQ-202611-001' },
-    update: {},
+    update: {
+      startDate: new Date('2025-11-20'),
+      endDate: new Date('2025-11-23'),
+    },
     create: {
       requestNumber: 'REQ-202611-001',
       employeeId: employees['pegawai'].id,
       letterTypeId: letterTypes['CUTI'].id,
       workflowId: workflow.id,
-      startDate: new Date('2026-11-20'),
-      endDate: new Date('2026-11-23'),
+      startDate: new Date('2025-11-20'),
+      endDate: new Date('2025-11-23'),
       durationDays: 4,
       reason: 'Mengambil hak Cuti Tahunan untuk menghadiri urusan keluarga penting di Bandar Lampung.',
       destination: 'Bandar Lampung',

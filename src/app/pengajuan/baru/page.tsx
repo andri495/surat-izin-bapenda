@@ -368,16 +368,43 @@ export default function NewRequestPage() {
           </div>
 
           {selectedType?.code === 'CUTI' && (
-            <div className="mt-3 p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>
-                  <strong>Aturan Cuti Tahunan BAPENDA:</strong> Minimal pengajuan <strong>3 hari kerja</strong>, kuota total tahunan maksimal <strong>14 hari kerja / tahun</strong>.
+            <div className="mt-3 space-y-2">
+              <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    <strong>Aturan Cuti Tahunan BAPENDA:</strong> Minimal pengajuan <strong>3 hari kerja</strong>, kuota total tahunan <strong>14 hari kerja / tahun</strong>.
+                  </span>
+                </div>
+                <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded border border-emerald-300 shrink-0 self-start sm:self-auto">
+                  ✓ Tanpa Dokumen Pendukung
                 </span>
               </div>
-              <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300 shrink-0 ml-2">
-                Tanpa Dokumen Pendukung
-              </span>
+
+              {currentUser?.cutiQuota && (
+                <div className="p-3 bg-blue-50/80 border border-blue-200 rounded-xl text-xs text-blue-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <span className="font-bold text-bapenda-navy-900 mr-2">
+                      📊 Sisa Kuota Cuti Anda Tahun {new Date().getFullYear()}:
+                    </span>
+                    <span className="font-black text-blue-800 text-sm">
+                      {currentUser.cutiQuota.remaining} Hari
+                    </span>{' '}
+                    <span className="text-slate-500 text-[11px]">
+                      (Terpakai: {currentUser.cutiQuota.used} hari dari jatah {currentUser.cutiQuota.total} hari/thn)
+                    </span>
+                  </div>
+                  {durationDays > currentUser.cutiQuota.remaining ? (
+                    <span className="text-[11px] font-bold text-rose-700 bg-rose-100 border border-rose-300 px-2 py-0.5 rounded">
+                      ⚠️ Melebihi Sisa Kuota ({durationDays} &gt; {currentUser.cutiQuota.remaining} hari)
+                    </span>
+                  ) : (
+                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-100/60 border border-emerald-200 px-2 py-0.5 rounded">
+                      Sisa setelah pengajuan ini: {currentUser.cutiQuota.remaining - durationDays} hari
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
