@@ -23,15 +23,36 @@ export default function NewRequestPage() {
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Helper to format date YYYY-MM-DD
+  const formatDateForInput = (d: Date) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  // Helper to add days
+  const addDays = (d: Date, days: number) => {
+    const copy = new Date(d);
+    copy.setDate(copy.getDate() + days);
+    return copy;
+  };
+
+  const today = new Date();
+  const todayStr = formatDateForInput(today);
+  const defaultCutiEndStr = formatDateForInput(addDays(today, 2)); // 3 days total
+
   // Form states
   const [selectedTypeId, setSelectedTypeId] = useState<string>('');
-  const [startDate, setStartDate] = useState<string>('');
-  const [endDate, setEndDate] = useState<string>('');
+  const [startDate, setStartDate] = useState<string>(todayStr);
+  const [endDate, setEndDate] = useState<string>(defaultCutiEndStr);
   const [reason, setReason] = useState<string>('');
   const [destination, setDestination] = useState<string>('');
   const [activityName, setActivityName] = useState<string>('');
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
+
+  const selectedType = letterTypes.find((t) => t.id === selectedTypeId);
 
   useEffect(() => {
     async function init() {
@@ -62,11 +83,32 @@ export default function NewRequestPage() {
     init();
   }, []);
 
-  const selectedType = letterTypes.find((t) => t.id === selectedTypeId);
+  const handleSelectType = (type: any) => {
+    setSelectedTypeId(type.id);
+    setError(null);
+
+    // If Cuti selected and duration < 3, auto set endDate to at least 3 days
+    if (type.code === 'CUTI') {
+      const s = startDate ? new Date(startDate) : new Date();
+      setEndDate(formatDateForInput(addDays(s, 2))); // 3 days
+    } else if (type.maxDays === 1) {
+      setEndDate(startDate || todayStr);
+    }
+  };
+
+  const handleStartDateChange = (val: string) => {
+    setStartDate(val);
+    if (selectedType?.code === 'CUTI' && val) {
+      const s = new Date(val);
+      setEndDate(formatDateForInput(addDays(s, 2))); // 3 days
+    } else if (selectedType?.maxDays === 1) {
+      setEndDate(val);
+    }
+  };
 
   // Auto calculate duration in days
   const calculateDays = () => {
-    if (!startDate || !endDate) return 0;
+    if (!startDate || !endDate) return 1;
     const start = new Date(startDate);
     const end = new Date(endDate);
     if (end < start) return 0;
@@ -87,6 +129,18 @@ export default function NewRequestPage() {
 
     if (new Date(endDate) < new Date(startDate)) {
       setError('Tanggal selesai tidak boleh lebih awal dari tanggal mulai');
+      return;
+    }
+
+    // Ketentuan Surat Izin Cuti: Minimal 3 hari kerja
+    if (selectedType?.code === 'CUTI' && durationDays < 3) {
+      setError('Sesuai ketentuan BAPENDA, pengajuan Surat Izin Cuti minimal 3 hari kerja.');
+      return;
+    }
+
+    // Ketentuan Surat Izin Sakit: Wajib lampirkan surat dokter
+    if (selectedType?.code === 'SAKIT' && !attachmentFile) {
+      setError('Pengajuan Surat Izin Sakit wajib melampirkan berkas Surat Keterangan Dokter dari fasilitas kesehatan resmi.');
       return;
     }
 
@@ -222,11 +276,14 @@ export default function NewRequestPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {letterTypes.map((type) => {
               const isSelected = selectedTypeId === type.id;
+              const isCuti = type.code === 'CUTI';
+              const isSakit = type.code === 'SAKIT';
+
               return (
                 <button
                   type="button"
                   key={type.id}
-                  onClick={() => setSelectedTypeId(type.id)}
+                  onClick={() => handleSelectType(type)}
                   className={`text-left p-3.5 rounded-xl border transition-all ${
                     isSelected
                       ? 'bg-bapenda-navy-50/80 border-bapenda-navy-800 ring-2 ring-bapenda-navy-800/10 text-bapenda-navy-950 font-semibold shadow-sm'
@@ -240,9 +297,27 @@ export default function NewRequestPage() {
                   <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
                     {type.description}
                   </p>
-                  <div className="mt-2 text-[10px] text-amber-700 font-medium">
-                    Maks. {type.maxDays || 12} hari • {type.requiresAttachment ? 'Wajib Lampiran' : 'Tanpa Lampiran'}
-                  </div>
+                  
+                  {isCuti ? (
+                    <div className="mt-2 text-[10px] font-semibold text-emerald-800 flex items-center justify-between">
+                      <span>Min. 3 hari • Jatah 14 hr/thn</span>
+                      <span className="bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-200 font-bold">
+                        Tanpa Lampiran
+                      </span>
+                    </div>
+                  ) : isSakit ? (
+                    <div className="mt-2 text-[10px] font-semibold text-rose-800 flex items-center justify-between">
+                      <span>Maks. {type.maxDays || 14} hari</span>
+                      <span className="bg-rose-50 text-rose-700 px-1.5 py-0.5 rounded border border-rose-200 font-bold">
+                        Wajib Surat Dokter
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="mt-2 text-[10px] text-amber-700 font-medium flex items-center justify-between">
+                      <span>Maks. {type.maxDays || 12} hari</span>
+                      <span className="text-slate-500">{type.requiresAttachment ? 'Wajib Lampiran' : 'Tanpa Lampiran'}</span>
+                    </div>
+                  )}
                 </button>
               );
             })}
@@ -261,7 +336,7 @@ export default function NewRequestPage() {
                 type="date"
                 required
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={(e) => handleStartDateChange(e.target.value)}
                 className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-bapenda-navy-800 focus:bg-white transition"
               />
             </div>
@@ -279,14 +354,32 @@ export default function NewRequestPage() {
               <label className="block text-xs text-slate-600 mb-1 font-medium">Total Durasi</label>
               <div className="p-2.5 bg-amber-50/70 border border-amber-200 rounded-xl text-xs sm:text-sm font-bold text-amber-900 flex items-center justify-between">
                 <span>{durationDays} Hari Kerja</span>
-                {selectedType?.maxDays && (
+                {selectedType?.code === 'CUTI' ? (
+                  <span className="text-[10px] text-amber-800 font-semibold bg-amber-100 px-1.5 py-0.5 rounded">
+                    (Min. 3 hari)
+                  </span>
+                ) : selectedType?.maxDays ? (
                   <span className="text-[10px] text-amber-700 font-normal">
                     (Maks. {selectedType.maxDays} hr)
                   </span>
-                )}
+                ) : null}
               </div>
             </div>
           </div>
+
+          {selectedType?.code === 'CUTI' && (
+            <div className="mt-3 p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>
+                  <strong>Aturan Cuti Tahunan BAPENDA:</strong> Minimal pengajuan <strong>3 hari kerja</strong>, kuota total tahunan maksimal <strong>14 hari kerja / tahun</strong>.
+                </span>
+              </div>
+              <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300 shrink-0 ml-2">
+                Tanpa Dokumen Pendukung
+              </span>
+            </div>
+          )}
         </div>
 
         {/* 3. Alasan & Detail Khusus */}
@@ -341,35 +434,98 @@ export default function NewRequestPage() {
 
         {/* 4. Unggah Dokumen Pendukung */}
         <div className="pt-4 border-t border-slate-100">
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-            4. Dokumen Pendukung {selectedType?.requiresAttachment && <span className="text-rose-500">* (Wajib)</span>}
-          </label>
-          <p className="text-xs text-slate-500 mb-3">
-            {selectedType?.attachmentLabel || 'Unggah surat keterangan sakit, surat undangan, formulir cuti, atau dokumen relevan (PDF/JPG maks 10MB)'}
-          </p>
-
-          <div className="p-4 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50 hover:bg-slate-100/60 transition text-center">
-            <Upload className="w-6 h-6 text-slate-400 mx-auto mb-1.5" />
-            <div className="text-xs text-slate-600">
-              <label className="font-semibold text-bapenda-navy-800 hover:underline cursor-pointer">
-                Pilih Berkas Dokumen
-                <input
-                  type="file"
-                  accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
-                  onChange={(e) => setAttachmentFile(e.target.files?.[0] || null)}
-                  className="hidden"
-                />
+          {selectedType?.code === 'CUTI' ? (
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                4. Dokumen Pendukung (Tidak Diperlukan)
               </label>
-            </div>
-            {attachmentFile ? (
-              <div className="mt-2 text-xs font-semibold text-emerald-700 flex items-center justify-center gap-1">
-                <CheckCircle2 className="w-4 h-4" />
-                {attachmentFile.name} ({(attachmentFile.size / 1024).toFixed(1)} KB)
+              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="text-xs text-emerald-900">
+                  <p className="font-bold text-sm">Surat Izin Cuti Tidak Memerlukan Dokumen Pendukung</p>
+                  <p className="text-emerald-700 mt-1 leading-relaxed">
+                    Pengajuan Cuti Tahunan (minimal 3 hari kerja, jatah tahunan 14 hari) diproses langsung secara online tanpa perlu mengunggah berkas lampiran apapun. Anda dapat langsung menekan tombol <strong>Kirim Pengajuan Izin</strong> di bawah.
+                  </p>
+                </div>
               </div>
-            ) : (
-              <div className="text-[11px] text-slate-400 mt-1">Format PDF, JPG, PNG hingga 10 MB</div>
-            )}
-          </div>
+            </div>
+          ) : selectedType?.code === 'SAKIT' ? (
+            <div>
+              <div className="p-4 bg-rose-50 border border-rose-300 rounded-2xl mb-3 flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                <div className="text-xs text-rose-900">
+                  <p className="font-bold text-sm">Surat Izin Sakit Wajib Melampirkan Surat Dokter</p>
+                  <p className="text-rose-700 mt-0.5 leading-relaxed">
+                    Sesuai ketentuan, permohonan izin sakit wajib melampirkan bukti surat istirahat / surat keterangan dokter dari klinik, puskesmas, atau rumah sakit resmi.
+                  </p>
+                </div>
+              </div>
+
+              <label className="block text-xs font-bold text-rose-900 uppercase tracking-wider mb-1">
+                4. Dokumen Pendukung <span className="text-rose-600">* (Wajib Diunggah)</span>
+              </label>
+              <p className="text-xs text-slate-500 mb-3">
+                Unggah Surat Keterangan Dokter (Format PDF atau gambar JPG/PNG maks 10 MB)
+              </p>
+
+              <div className="p-4 border-2 border-dashed border-rose-300 rounded-2xl bg-rose-50/40 hover:bg-rose-50/70 transition text-center">
+                <Upload className="w-6 h-6 text-rose-500 mx-auto mb-1.5" />
+                <div className="text-xs text-slate-700">
+                  <label className="font-bold text-rose-700 hover:underline cursor-pointer">
+                    Pilih Berkas Surat Keterangan Dokter
+                    <input
+                      type="file"
+                      accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                      onChange={(e) => setAttachmentFile(e.target.files?.[0] || null)}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                {attachmentFile ? (
+                  <div className="mt-2 text-xs font-semibold text-emerald-700 flex items-center justify-center gap-1">
+                    <CheckCircle2 className="w-4 h-4" />
+                    {attachmentFile.name} ({(attachmentFile.size / 1024).toFixed(1)} KB)
+                  </div>
+                ) : (
+                  <div className="text-[11px] text-rose-600 font-medium mt-1">
+                    * Belum ada berkas surat dokter yang dipilih
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                4. Dokumen Pendukung {selectedType?.requiresAttachment && <span className="text-rose-500">* (Wajib)</span>}
+              </label>
+              <p className="text-xs text-slate-500 mb-3">
+                {selectedType?.attachmentLabel || 'Unggah surat tugas, surat undangan kegiatan, atau dokumen pendukung relevan (PDF/JPG maks 10MB)'}
+              </p>
+
+              <div className="p-4 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50 hover:bg-slate-100/60 transition text-center">
+                <Upload className="w-6 h-6 text-slate-400 mx-auto mb-1.5" />
+                <div className="text-xs text-slate-600">
+                  <label className="font-semibold text-bapenda-navy-800 hover:underline cursor-pointer">
+                    Pilih Berkas Dokumen
+                    <input
+                      type="file"
+                      accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                      onChange={(e) => setAttachmentFile(e.target.files?.[0] || null)}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                {attachmentFile ? (
+                  <div className="mt-2 text-xs font-semibold text-emerald-700 flex items-center justify-center gap-1">
+                    <CheckCircle2 className="w-4 h-4" />
+                    {attachmentFile.name} ({(attachmentFile.size / 1024).toFixed(1)} KB)
+                  </div>
+                ) : (
+                  <div className="text-[11px] text-slate-400 mt-1">Format PDF, JPG, PNG hingga 10 MB (Opsional)</div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Submit Button */}

@@ -120,10 +120,12 @@ model LetterTemplate {
 // 7. LETTER TYPES (Jenis Surat Izin)
 model LetterType {
   id                  String          @id @default(cuid())
-  code                String          @unique // CUTI, TIDAK_MASUK, KELUAR_KANTOR, PERJALANAN_DINAS, MENGIKUTI_KEGIATAN, KEPERLUAN_PRIBADI, KETERANGAN_LAIN
+  code                String          @unique // CUTI, SAKIT, TIDAK_MASUK, KELUAR_KANTOR, PERJALANAN_DINAS, MENGIKUTI_KEGIATAN, KEPERLUAN_PRIBADI, KETERANGAN_LAIN
   name                String
   description         String?
-  maxDays             Int?            @default(12)
+  minDays             Int?            @default(1)
+  maxDays             Int?            @default(14)
+  annualQuota         Int?            @default(14)
   requiresAttachment  Boolean         @default(false)
   attachmentLabel     String?
   templateId          String?

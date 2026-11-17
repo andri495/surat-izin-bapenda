@@ -134,9 +134,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Jenis surat tidak valid' }, { status: 400 });
     }
 
-    const finalAttachmentUrl = attachmentUrl || (letterType.requiresAttachment ? '/uploads/dokumen_pendukung_pengajuan.pdf' : null);
-    const finalAttachmentName = attachmentName || (letterType.requiresAttachment ? `${letterType.attachmentLabel || 'Dokumen Pendukung'}.pdf` : null);
-
     const start = new Date(startDate);
     const end = new Date(endDate);
 
@@ -148,12 +145,61 @@ export async function POST(req: NextRequest) {
     const diffTime = Math.abs(end.getTime() - start.getTime());
     const durationDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
 
-    if (letterType.maxDays && durationDays > letterType.maxDays) {
+    // 1. Validasi Minimal Durasi (Khusus Cuti minimal 3 hari)
+    if (letterType.minDays && durationDays < letterType.minDays) {
+      return NextResponse.json(
+        { error: `Pengajuan ${letterType.name} minimal ${letterType.minDays} hari kerja.` },
+        { status: 400 }
+      );
+    }
+
+    // 2. Validasi Kuota Tahunan Cuti (Maksimal 14 hari dalam 1 tahun berjalan)
+    if (letterType.code === 'CUTI') {
+      const currentYear = start.getFullYear();
+      const yearStart = new Date(currentYear, 0, 1);
+      const yearEnd = new Date(currentYear, 11, 31, 23, 59, 59);
+
+      const existingCuti = await prisma.letterRequest.findMany({
+        where: {
+          employeeId: user.employee.id,
+          letterType: { code: 'CUTI' },
+          status: { in: ['MENUNGGU_KEPALA_RUANGAN', 'MENUNGGU_KEPALA_BIDANG', 'MENUNGGU_KEPALA_BADAN', 'DISETUJUI'] },
+          startDate: { gte: yearStart, lte: yearEnd },
+        },
+      });
+
+      const usedCutiDays = existingCuti.reduce((sum, r) => sum + r.durationDays, 0);
+      const annualQuota = letterType.annualQuota || 14;
+      const remainingQuota = annualQuota - usedCutiDays;
+
+      if (durationDays > remainingQuota) {
+        return NextResponse.json(
+          {
+            error: `Pengajuan (${durationDays} hari) melebihi sisa kuota cuti tahun ${currentYear}. Sisa kuota cuti Anda saat ini: ${Math.max(
+              0,
+              remainingQuota
+            )} hari (dari batas ${annualQuota} hari/tahun).`,
+          },
+          { status: 400 }
+        );
+      }
+    } else if (letterType.maxDays && durationDays > letterType.maxDays) {
       return NextResponse.json(
         { error: `Durasi pengajuan (${durationDays} hari) melebihi batas maksimal untuk ${letterType.name} (${letterType.maxDays} hari)` },
         { status: 400 }
       );
     }
+
+    // 3. Validasi Dokumen Pendukung (Khusus Surat Izin Sakit WAJIB ada lampiran surat dokter)
+    if (letterType.code === 'SAKIT' && !attachmentUrl) {
+      return NextResponse.json(
+        { error: 'Surat Izin Sakit wajib melampirkan dokumen Surat Keterangan Dokter dari fasilitas kesehatan resmi.' },
+        { status: 400 }
+      );
+    }
+
+    const finalAttachmentUrl = attachmentUrl || (letterType.requiresAttachment ? '/uploads/dokumen_pendukung_pengajuan.pdf' : null);
+    const finalAttachmentName = attachmentName || (letterType.requiresAttachment ? `${letterType.attachmentLabel || 'Dokumen Pendukung'}.pdf` : null);
 
     // Default workflow
     let workflow = await prisma.approvalWorkflow.findFirst({

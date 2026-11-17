@@ -14,7 +14,11 @@ export async function POST(req: NextRequest) {
 
     const user = await prisma.user.findFirst({
       where: {
-        OR: [{ username: username }, { email: username }],
+        OR: [
+          { username: username },
+          { email: username },
+          { employee: { nip: username } },
+        ],
       },
       include: {
         role: true,
