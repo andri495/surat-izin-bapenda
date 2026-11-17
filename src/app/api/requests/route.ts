@@ -12,7 +12,10 @@ export async function GET(req: NextRequest) {
   const status = url.searchParams.get('status');
   const letterTypeCode = url.searchParams.get('letterTypeCode');
   const search = url.searchParams.get('search');
-  const limit = parseInt(url.searchParams.get('limit') || '50', 10);
+  const month = url.searchParams.get('month');
+  const year = url.searchParams.get('year');
+  const departmentId = url.searchParams.get('departmentId');
+  const limit = parseInt(url.searchParams.get('limit') || '100', 10);
   const page = parseInt(url.searchParams.get('page') || '1', 10);
   const skip = (page - 1) * limit;
 
@@ -45,14 +48,44 @@ export async function GET(req: NextRequest) {
       where.letterType = { code: letterTypeCode };
     }
 
+    const andFilters: any[] = [];
+
     // Search by employee name, NIP, or request number
     if (search) {
-      where.OR = [
-        { requestNumber: { contains: search, mode: 'insensitive' } },
-        { reason: { contains: search, mode: 'insensitive' } },
-        { employee: { name: { contains: search, mode: 'insensitive' } } },
-        { employee: { nip: { contains: search, mode: 'insensitive' } } },
-      ];
+      andFilters.push({
+        OR: [
+          { requestNumber: { contains: search, mode: 'insensitive' } },
+          { reason: { contains: search, mode: 'insensitive' } },
+          { employee: { name: { contains: search, mode: 'insensitive' } } },
+          { employee: { nip: { contains: search, mode: 'insensitive' } } },
+        ],
+      });
+    }
+
+    // Filter by Month and Year (Overlapping leave period)
+    if (month && year) {
+      const m = parseInt(month, 10);
+      const y = parseInt(year, 10);
+      const startOfMonth = new Date(y, m - 1, 1);
+      const endOfMonth = new Date(y, m, 0, 23, 59, 59, 999);
+      andFilters.push({
+        OR: [
+          { startDate: { gte: startOfMonth, lte: endOfMonth } },
+          { endDate: { gte: startOfMonth, lte: endOfMonth } },
+          { AND: [{ startDate: { lte: startOfMonth } }, { endDate: { gte: endOfMonth } }] },
+        ],
+      });
+    }
+
+    // Filter by Department / Bidang
+    if (departmentId && departmentId !== 'ALL') {
+      andFilters.push({
+        employee: { departmentId },
+      });
+    }
+
+    if (andFilters.length > 0) {
+      where.AND = andFilters;
     }
 
     const [requests, total] = await Promise.all([

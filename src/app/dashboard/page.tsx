@@ -30,7 +30,7 @@ export default function DashboardPage() {
       try {
         const [meRes, reqRes] = await Promise.all([
           authFetch('/api/auth/me'),
-          authFetch('/api/requests?limit=10'),
+          authFetch('/api/requests?limit=100'),
         ]);
 
         if (meRes.ok) {
@@ -63,6 +63,25 @@ export default function DashboardPage() {
   const pendingRuangan = requests.filter((r) => r.status === 'MENUNGGU_KEPALA_RUANGAN').length;
   const pendingBidang = requests.filter((r) => r.status === 'MENUNGGU_KEPALA_BIDANG').length;
   const pendingKaban = requests.filter((r) => r.status === 'MENUNGGU_KEPALA_BADAN').length;
+
+  // Monthly stats (current month)
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+
+  const thisMonthRequests = requests.filter((r) => {
+    const s = new Date(r.startDate);
+    const e = new Date(r.endDate);
+    return (
+      (s.getMonth() === currentMonth && s.getFullYear() === currentYear) ||
+      (e.getMonth() === currentMonth && e.getFullYear() === currentYear)
+    );
+  });
+
+  const uniqueEmpsThisMonth = new Set(thisMonthRequests.map((r) => r.employeeId)).size;
+  const totalDaysThisMonth = thisMonthRequests.reduce((acc, r) => acc + (r.durationDays || 0), 0);
+  const approvedThisMonth = thisMonthRequests.filter((r) => r.status === 'DISETUJUI').length;
+  const pendingThisMonth = thisMonthRequests.filter((r) => r.status.startsWith('MENUNGGU_')).length;
 
   return (
     <div className="space-y-6">
@@ -258,6 +277,57 @@ export default function DashboardPage() {
           >
             Mulai Pengesahan
           </Link>
+        </div>
+      )}
+
+      {/* Monthly Consolidation Box for KEPALA_BADAN and ADMIN */}
+      {(role === 'KEPALA_BADAN' || role === 'ADMIN') && (
+        <div className="bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/20 rounded-2xl border border-blue-200 p-5 shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-blue-100">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-100 text-bapenda-navy-900 text-[11px] font-bold mb-1">
+                <Users className="w-3.5 h-3.5" />
+                <span>KONSOLIDASI BULANAN KEPALA & ADMIN</span>
+              </div>
+              <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
+                <span>Daftar Siapa Saja Pegawai Izin Bulan Ini ({format(now, 'MMMM yyyy', { locale: localeId })})</span>
+              </h3>
+              <p className="text-xs text-slate-500">
+                Data terpadu pengawasan pimpinan atas permohonan izin dan cuti seluruh pegawai BAPENDA Lampung.
+              </p>
+            </div>
+            <Link
+              href="/laporan"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-bapenda-navy-900 hover:bg-bapenda-navy-800 text-white rounded-xl text-xs font-bold shadow-sm transition shrink-0"
+            >
+              <BarChart2 className="w-4 h-4 text-amber-400" />
+              <span>Buka Rekap Bulanan & Cetak</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="p-3 bg-white rounded-xl border border-blue-100 shadow-2xs">
+              <span className="text-slate-400 text-[11px] block">Pegawai Mengambil Izin</span>
+              <span className="text-xl font-black text-slate-900">{uniqueEmpsThisMonth} Orang</span>
+              <span className="text-[10px] text-slate-400 block mt-0.5">{thisMonthRequests.length} total berkas</span>
+            </div>
+            <div className="p-3 bg-white rounded-xl border border-blue-100 shadow-2xs">
+              <span className="text-slate-400 text-[11px] block">Total Durasi Izin</span>
+              <span className="text-xl font-black text-amber-600">{totalDaysThisMonth} Hari</span>
+              <span className="text-[10px] text-amber-700/70 block mt-0.5">Hari kerja terakumulasi</span>
+            </div>
+            <div className="p-3 bg-white rounded-xl border border-blue-100 shadow-2xs">
+              <span className="text-slate-400 text-[11px] block">Surat Sah (TTE Kaban)</span>
+              <span className="text-xl font-black text-emerald-600">{approvedThisMonth} Surat</span>
+              <span className="text-[10px] text-emerald-700/70 block mt-0.5">Telah diterbitkan resmi</span>
+            </div>
+            <div className="p-3 bg-white rounded-xl border border-blue-100 shadow-2xs">
+              <span className="text-slate-400 text-[11px] block">Menunggu Persetujuan</span>
+              <span className="text-xl font-black text-blue-600">{pendingThisMonth} Berkas</span>
+              <span className="text-[10px] text-blue-700/70 block mt-0.5">Dalam alur berjenjang</span>
+            </div>
+          </div>
         </div>
       )}
 

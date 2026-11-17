@@ -128,7 +128,7 @@ export function Sidebar({ role = 'PEGAWAI', isOpen = false, onClose }: SidebarPr
               </Link>
               <Link href="/laporan" onClick={onClose} className={navItemClass('/laporan')}>
                 <BarChart3 className="w-4 h-4 text-teal-600" />
-                Laporan & Statistik
+                Rekap Izin Bulanan
               </Link>
             </nav>
           </div>
