@@ -47,3 +47,4 @@ find "$BACKUP_DIR" -name "siperizin_${DB_NAME}_*.sql.gz" -type f -mtime +365 -de
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] Berkas kedaluwarsa dibersihkan: $DELETED_COUNT berkas" >> "$LOG_FILE"
 echo "Retensi 1 Tahun Aktif. Berkas lama dihapus: $DELETED_COUNT."
 echo "==================================================" >> "$LOG_FILE"
+

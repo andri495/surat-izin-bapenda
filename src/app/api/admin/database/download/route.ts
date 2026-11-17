@@ -29,3 +29,4 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Gagal mengunduh cadangan database' }, { status: 500 });
   }
 }
+

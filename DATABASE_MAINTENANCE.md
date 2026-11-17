@@ -62,3 +62,4 @@ Tersedia tombol satu klik untuk:
 - **Unduh Cadangan .SQL**: Mengunduh salinan dump basis data langsung ke laptop untuk diarsipkan ke Google Drive atau flashdisk.
 - **Buat Snapshot Sekarang**: Menjalankan skrip backup server.
 - **Bersihkan Transaksi Izin**: Membersihkan berkas pengajuan tanpa merusak data pegawai.
+
