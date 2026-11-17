@@ -1,0 +1,313 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 1. ROLES
+model Role {
+  id          String   @id @default(cuid())
+  code        String   @unique // PEGAWAI, KEPALA_RUANGAN, KEPALA_BIDANG, KEPALA_BADAN, ADMIN
+  name        String
+  description String?
+  level       Int      @default(1) // 1: Pegawai, 2: Ka Ruangan, 3: Ka Bidang, 4: Ka Badan, 99: Admin
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+
+  @@map("roles")
+}
+
+// 2. DEPARTMENTS (Bidang di BAPENDA Provinsi Lampung)
+model Department {
+  id          String     @id @default(cuid())
+  code        String     @unique // SEKRETARIAT, PAJAK_DAERAH, RETRIBUSI, PENGAWASAN
+  name        String
+  description String?
+  headNip     String?    // NIP Kepala Bidang
+  rooms       Room[]
+  employees   Employee[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@map("departments")
+}
+
+// 3. ROOMS (Ruangan / Subbagian / Seksi)
+model Room {
+  id           String     @id @default(cuid())
+  code         String     @unique
+  name         String
+  description  String?
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  headNip      String?    // NIP Kepala Ruangan
+  employees    Employee[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@map("rooms")
+}
+
+// 4. USERS
+model User {
+  id           String        @id @default(cuid())
+  username     String        @unique
+  email        String        @unique
+  passwordHash String
+  roleId       String
+  role         Role          @relation(fields: [roleId], references: [id])
+  isActive     Boolean       @default(true)
+  employee     Employee?
+  notifications Notification[]
+  auditLogs    AuditLog[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@map("users")
+}
+
+// 5. EMPLOYEES (Data Pegawai BAPENDA)
+model Employee {
+  id               String            @id @default(cuid())
+  nip              String            @unique
+  name             String
+  gender           String            @default("L") // L / P
+  rank             String            // Pangkat & Golongan: Pembina / IV/a, dsb
+  position         String            // Jabatan: Pengadministrasi Perpajakan, Kepala Seksi, etc
+  phone            String?
+  email            String?
+  departmentId     String?
+  department       Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  roomId           String?
+  room             Room?             @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  userId           String?           @unique
+  user             User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  digitalSignature DigitalSignature?
+  letterRequests   LetterRequest[]
+  approvals        Approval[]
+  auditLogs        AuditLog[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@map("employees")
+}
+
+// 6. LETTER TEMPLATES (Template Surat Resmi)
+model LetterTemplate {
+  id                 String       @id @default(cuid())
+  name               String
+  code               String       @unique
+  institutionName    String       @default("PEMERINTAH PROVINSI LAMPUNG")
+  agencyName         String       @default("BADAN PENDAPATAN DAERAH")
+  agencyAddress      String       @default("Jl. Beringin No. 4, Komplek Perkantoran Pemprov Lampung, Teluk Betung, Bandar Lampung")
+  agencyContact      String       @default("Telepon: (0721) 481234 | Pos: 35215 | Website: bapenda.lampungprov.go.id")
+  headerTitle        String       @default("SURAT IZIN")
+  numberingFormat    String       @default("800/{SEQ}/V.03/{YEAR}")
+  bodyTemplate       String       // Template kalimat dasar
+  footerNote         String?
+  isActive           Boolean      @default(true)
+  letterTypes        LetterType[]
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@map("letter_templates")
+}
+
+// 7. LETTER TYPES (Jenis Surat Izin)
+model LetterType {
+  id                  String          @id @default(cuid())
+  code                String          @unique // CUTI, TIDAK_MASUK, KELUAR_KANTOR, PERJALANAN_DINAS, MENGIKUTI_KEGIATAN, KEPERLUAN_PRIBADI, KETERANGAN_LAIN
+  name                String
+  description         String?
+  maxDays             Int?            @default(12)
+  requiresAttachment  Boolean         @default(false)
+  attachmentLabel     String?
+  templateId          String?
+  template            LetterTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  isActive            Boolean         @default(true)
+  letterRequests      LetterRequest[]
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  @@map("letter_types")
+}
+
+// 8. APPROVAL WORKFLOWS
+model ApprovalWorkflow {
+  id          String         @id @default(cuid())
+  name        String
+  description String?
+  isActive    Boolean        @default(true)
+  steps       ApprovalStep[]
+  requests    LetterRequest[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@map("approval_workflows")
+}
+
+// 9. APPROVAL STEPS (Step 1: Ka Ruangan, Step 2: Ka Bidang, Step 3: Ka Badan)
+model ApprovalStep {
+  id           String           @id @default(cuid())
+  workflowId   String
+  workflow     ApprovalWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  stepOrder    Int              // 1, 2, 3
+  roleCode     String           // KEPALA_RUANGAN, KEPALA_BIDANG, KEPALA_BADAN
+  title        String           // Pemeriksaan Kepala Ruangan, dst
+  isFinal      Boolean          @default(false)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([workflowId, stepOrder])
+  @@map("approval_steps")
+}
+
+// 10. LETTER REQUESTS (Pengajuan Surat Izin)
+model LetterRequest {
+  id               String          @id @default(cuid())
+  requestNumber    String          @unique // REQ-202611-0001
+  employeeId       String
+  employee         Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  letterTypeId     String
+  letterType       LetterType      @relation(fields: [letterTypeId], references: [id])
+  workflowId       String
+  workflow         ApprovalWorkflow @relation(fields: [workflowId], references: [id])
+  startDate        DateTime
+  endDate          DateTime
+  durationDays     Int
+  reason           String          // Alasan pengajuan
+  destination      String?         // Lokasi / Alamat selama izin / Tempat kegiatan
+  activityName     String?         // Nama kegiatan / Keperluan spesifik
+  attachmentUrl    String?         // Path dokumen pendukung
+  attachmentName   String?
+  
+  // Status: MENUNGGU_KEPALA_RUANGAN, MENUNGGU_KEPALA_BIDANG, MENUNGGU_KEPALA_BADAN, DISETUJUI, DITOLAK, PERLU_REVISI
+  status           String          @default("MENUNGGU_KEPALA_RUANGAN")
+  currentStep      Int             @default(1) // 1: Ruangan, 2: Bidang, 3: Badan, 4: Done
+  rejectionReason  String?
+  revisionNotes    String?
+
+  approvals        Approval[]
+  letterDocument   LetterDocument?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([status])
+  @@index([employeeId])
+  @@map("letter_requests")
+}
+
+// 11. APPROVALS (Keputusan Persetujuan Setiap Pejabat)
+model Approval {
+  id              String        @id @default(cuid())
+  letterRequestId String
+  letterRequest   LetterRequest @relation(fields: [letterRequestId], references: [id], onDelete: Cascade)
+  approverId      String
+  approver        Employee      @relation(fields: [approverId], references: [id])
+  stepOrder       Int           // 1, 2, 3
+  roleCode        String        // KEPALA_RUANGAN, KEPALA_BIDANG, KEPALA_BADAN
+  status          String        // APPROVED, REJECTED, REVISION_REQUESTED
+  notes           String?
+  signatureHash   String?       // Hash cryptographic tanda tangan
+  ipAddress       String?
+  signedAt        DateTime      @default(now())
+
+  @@unique([letterRequestId, stepOrder])
+  @@map("approvals")
+}
+
+// 12. LETTER DOCUMENTS (Surat Resmi PDF yang Diterbitkan)
+model LetterDocument {
+  id                   String                @id @default(cuid())
+  letterRequestId      String                @unique
+  letterRequest        LetterRequest         @relation(fields: [letterRequestId], references: [id], onDelete: Cascade)
+  documentNumber       String                @unique // 800/124/V.03/2026
+  issueDate            DateTime              @default(now())
+  pdfPath              String?
+  documentHash         String                @unique // SHA256 anti-manipulasi
+  status               String                @default("ISSUED") // ISSUED, REVOKED
+  generatedByNip       String?
+  generatedByName      String?
+  downloadCount        Int                   @default(0)
+  lastDownloadedAt     DateTime?
+  documentVerification DocumentVerification?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  @@map("letter_documents")
+}
+
+// 13. DIGITAL SIGNATURES (Identitas Tanda Tangan Elektronik Pejabat)
+model DigitalSignature {
+  id                String    @id @default(cuid())
+  employeeId        String    @unique
+  employee          Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  certificateNumber String    @unique // BSrE / PSrE Mock/Live Cert ID
+  issuer            String    @default("Balai Sertifikasi Elektronik (BSrE) - BSSN / BAPENDA Lampung")
+  passphraseHash    String?   // Pin / passkey for authorization
+  signatureImage    String?   // Visual PNG signature / stamp
+  qrStampTemplate   String?   // Visual QR code design
+  validFrom         DateTime  @default(now())
+  validUntil        DateTime
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@map("digital_signatures")
+}
+
+// 14. DOCUMENT VERIFICATIONS (Verifikasi QR Code & Keaslian Dokumen)
+model DocumentVerification {
+  id               String         @id @default(cuid())
+  documentId       String         @unique
+  document         LetterDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  verificationCode String         @unique // Hash token unik untuk link verifikasi
+  verificationUrl  String
+  qrCodeDataUrl    String         // Data URL PNG QR Code
+  verifiedCount    Int            @default(0)
+  lastVerifiedAt   DateTime?
+  lastVerifierIp   String?
+  createdAt        DateTime       @default(now())
+
+  @@map("document_verifications")
+}
+
+// 15. NOTIFICATIONS (Notifikasi Dalam Aplikasi)
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   @default("INFO") // INFO, APPROVAL_REQUIRED, APPROVED, REJECTED, REVISION
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+// 16. AUDIT LOGS (Jejak Rekam Aktivitas yang Tidak Dapat Diubah)
+model AuditLog {
+  id         String    @id @default(cuid())
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  employeeId String?
+  employee   Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  action     String    // LOGIN, SUBMIT_REQUEST, APPROVE_LEVEL_1, APPROVE_LEVEL_2, APPROVE_FINAL, REJECT, REQUEST_REVISION, ISSUE_DOCUMENT, DOWNLOAD_DOCUMENT, UPDATE_MASTER
+  entity     String    // LetterRequest, Approval, LetterDocument, Employee, User, Master
+  entityId   String?
+  details    String?   // JSON string details
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
