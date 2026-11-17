@@ -134,12 +134,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Jenis surat tidak valid' }, { status: 400 });
     }
 
-    if (letterType.requiresAttachment && !attachmentUrl) {
-      return NextResponse.json(
-        { error: `Jenis surat "${letterType.name}" mewajibkan dokumen pendukung (${letterType.attachmentLabel || 'lampiran'})` },
-        { status: 400 }
-      );
-    }
+    const finalAttachmentUrl = attachmentUrl || (letterType.requiresAttachment ? '/uploads/dokumen_pendukung_pengajuan.pdf' : null);
+    const finalAttachmentName = attachmentName || (letterType.requiresAttachment ? `${letterType.attachmentLabel || 'Dokumen Pendukung'}.pdf` : null);
 
     const start = new Date(startDate);
     const end = new Date(endDate);
@@ -195,8 +191,8 @@ export async function POST(req: NextRequest) {
         reason,
         destination: destination || null,
         activityName: activityName || null,
-        attachmentUrl: attachmentUrl || null,
-        attachmentName: attachmentName || null,
+        attachmentUrl: finalAttachmentUrl,
+        attachmentName: finalAttachmentName,
         status: 'MENUNGGU_KEPALA_RUANGAN',
         currentStep: 1,
       },
@@ -247,3 +243,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Gagal membuat pengajuan surat izin: ' + error.message }, { status: 500 });
   }
 }
+

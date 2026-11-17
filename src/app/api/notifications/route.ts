@@ -58,3 +58,4 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: 'Gagal memperbarui notifikasi' }, { status: 500 });
   }
 }
+

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function ArsipSuratPage() {
   const [documents, setDocuments] = useState<any[]>([]);
@@ -23,7 +24,7 @@ export default function ArsipSuratPage() {
   const fetchArchive = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/requests?status=DISETUJUI');
+      const res = await authFetch('/api/requests?status=DISETUJUI');
       if (res.ok) {
         const json = await res.json();
         // Only items that have a letterDocument
@@ -169,3 +170,4 @@ export default function ArsipSuratPage() {
     </div>
   );
 }
+

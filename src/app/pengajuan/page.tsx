@@ -16,6 +16,7 @@ import {
 import StatusBadge from '@/components/ui/StatusBadge';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function RequestsListPage() {
   const [requests, setRequests] = useState<any[]>([]);
@@ -37,8 +38,8 @@ export default function RequestsListPage() {
       if (search) query.set('search', search);
 
       const [res, meRes, typesRes] = await Promise.all([
-        fetch(`/api/requests?${query.toString()}`),
-        fetch('/api/auth/me'),
+        authFetch(`/api/requests?${query.toString()}`),
+        authFetch('/api/auth/me'),
         fetch('/api/admin/letter-types'),
       ]);
 
@@ -276,3 +277,4 @@ export default function RequestsListPage() {
     </div>
   );
 }
+

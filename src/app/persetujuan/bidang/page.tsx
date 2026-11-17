@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function PersetujuanBidangPage() {
   const [requests, setRequests] = useState<any[]>([]);
@@ -19,7 +20,7 @@ export default function PersetujuanBidangPage() {
   const fetchQueue = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/requests?status=MENUNGGU_KEPALA_BIDANG');
+      const res = await authFetch('/api/requests?status=MENUNGGU_KEPALA_BIDANG');
       if (res.ok) {
         const json = await res.json();
         setRequests(json.data || []);
@@ -157,3 +158,4 @@ export default function PersetujuanBidangPage() {
     </div>
   );
 }
+

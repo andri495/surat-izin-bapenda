@@ -68,3 +68,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Gagal menambahkan jenis surat: ' + error.message }, { status: 500 });
   }
 }
+

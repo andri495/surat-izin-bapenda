@@ -13,6 +13,7 @@ import {
   Sparkles,
   Info,
 } from 'lucide-react';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function NewRequestPage() {
   const router = useRouter();
@@ -36,7 +37,7 @@ export default function NewRequestPage() {
     async function init() {
       try {
         const [meRes, typesRes] = await Promise.all([
-          fetch('/api/auth/me'),
+          authFetch('/api/auth/me'),
           fetch('/api/admin/letter-types'),
         ]);
 
@@ -108,7 +109,7 @@ export default function NewRequestPage() {
         const formData = new FormData();
         formData.append('file', attachmentFile);
 
-        const uploadRes = await fetch('/api/upload', {
+        const uploadRes = await authFetch('/api/upload', {
           method: 'POST',
           body: formData,
         });
@@ -121,14 +122,10 @@ export default function NewRequestPage() {
         attachmentUrl = uploadData.url;
         attachmentName = uploadData.name;
         setUploadingAttachment(false);
-      } else if (selectedType?.requiresAttachment) {
-        throw new Error(
-          `Dokumen pendukung (${selectedType.attachmentLabel || 'lampiran'}) wajib diunggah untuk ${selectedType.name}`
-        );
       }
 
       // Submit request
-      const res = await fetch('/api/requests', {
+      const res = await authFetch('/api/requests', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -148,7 +145,7 @@ export default function NewRequestPage() {
         throw new Error(resData.error || 'Gagal mengirim pengajuan');
       }
 
-      router.push(`/pengajuan/${resData.data.requestNumber}`);
+      window.location.href = `/pengajuan/${resData.data.requestNumber}`;
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -401,3 +398,4 @@ export default function NewRequestPage() {
     </div>
   );
 }
+

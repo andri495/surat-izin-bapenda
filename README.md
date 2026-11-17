@@ -200,3 +200,4 @@ Aplikasi telah dilengkapi basis data realistis pejabat dan pegawai BAPENDA Provi
 ---
 **Pemerintah Provinsi Lampung — Badan Pendapatan Daerah**  
 *Mewujudkan Tata Kelola Pelayanan Kedinasan yang Akuntabel, Cepat, dan Transparan.*
+

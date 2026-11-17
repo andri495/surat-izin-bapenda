@@ -14,6 +14,7 @@ import {
 import StatusBadge from '@/components/ui/StatusBadge';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function PersetujuanRuanganPage() {
   const [requests, setRequests] = useState<any[]>([]);
@@ -22,7 +23,7 @@ export default function PersetujuanRuanganPage() {
   const fetchQueue = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/requests?status=MENUNGGU_KEPALA_RUANGAN');
+      const res = await authFetch('/api/requests?status=MENUNGGU_KEPALA_RUANGAN');
       if (res.ok) {
         const json = await res.json();
         setRequests(json.data || []);
@@ -149,3 +150,4 @@ export default function PersetujuanRuanganPage() {
     </div>
   );
 }
+

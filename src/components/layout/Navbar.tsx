@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { QuickRoleSwitcher } from './QuickRoleSwitcher';
 import { NotificationBell } from './NotificationBell';
 import { LogOut, User, Menu, Shield } from 'lucide-react';
+import { removeStoredToken } from '@/lib/clientAuth';
 
 interface NavbarProps {
   currentUser?: {
@@ -28,10 +29,11 @@ export function Navbar({ currentUser, onToggleSidebar }: NavbarProps) {
   const handleLogout = async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
-      router.push('/login');
-      router.refresh();
+      removeStoredToken();
+      window.location.href = '/login';
     } catch (err) {
       console.error(err);
+      window.location.href = '/login';
     }
   };
 
@@ -120,3 +122,4 @@ export function Navbar({ currentUser, onToggleSidebar }: NavbarProps) {
 }
 
 export default Navbar;
+

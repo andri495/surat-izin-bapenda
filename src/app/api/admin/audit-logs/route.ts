@@ -66,3 +66,4 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Gagal memuat jejak audit log' }, { status: 500 });
   }
 }
+

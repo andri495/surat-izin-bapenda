@@ -125,3 +125,4 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
     return NextResponse.json({ verified: false, error: 'Gagal memverifikasi dokumen' }, { status: 500 });
   }
 }
+

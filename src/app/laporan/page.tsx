@@ -25,6 +25,7 @@ import {
   Cell,
   Legend,
 } from 'recharts';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function LaporanStatistikPage() {
   const [requests, setRequests] = useState<any[]>([]);
@@ -33,7 +34,7 @@ export default function LaporanStatistikPage() {
   useEffect(() => {
     async function loadData() {
       try {
-        const res = await fetch('/api/requests?limit=200');
+        const res = await authFetch('/api/requests?limit=200');
         if (res.ok) {
           const json = await res.json();
           setRequests(json.data || []);
@@ -244,3 +245,4 @@ export default function LaporanStatistikPage() {
     </div>
   );
 }
+

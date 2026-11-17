@@ -268,3 +268,4 @@ export default function DocumentVerificationPage({ params }: { params: { code: s
     </div>
   );
 }
+

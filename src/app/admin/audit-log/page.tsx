@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { History, Search, Filter, ShieldCheck, Clock, Terminal } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function AdminAuditLogPage() {
   const [logs, setLogs] = useState<any[]>([]);
@@ -18,7 +19,7 @@ export default function AdminAuditLogPage() {
       if (selectedAction !== 'ALL') query.set('action', selectedAction);
       if (search) query.set('search', search);
 
-      const res = await fetch(`/api/admin/audit-logs?${query.toString()}`);
+      const res = await authFetch(`/api/admin/audit-logs?${query.toString()}`);
       if (res.ok) {
         const json = await res.json();
         setLogs(json.data || []);
@@ -204,3 +205,4 @@ export default function AdminAuditLogPage() {
     </div>
   );
 }
+

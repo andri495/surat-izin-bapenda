@@ -6,6 +6,7 @@ import { History, Eye, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function RiwayatPersetujuanPage() {
   const [requests, setRequests] = useState<any[]>([]);
@@ -14,7 +15,7 @@ export default function RiwayatPersetujuanPage() {
   useEffect(() => {
     async function loadHistory() {
       try {
-        const res = await fetch('/api/requests?limit=100');
+        const res = await authFetch('/api/requests?limit=100');
         if (res.ok) {
           const json = await res.json();
           // Filter requests that have approvals
@@ -123,3 +124,4 @@ export default function RiwayatPersetujuanPage() {
     </div>
   );
 }
+

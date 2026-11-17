@@ -3,34 +3,41 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { authFetch } from '@/lib/clientAuth';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+
+  // If public pages like /login or /verifikasi/... don't show full dashboard layout
+  const isPublicPage = pathname === '/login' || pathname.startsWith('/verifikasi');
 
   // Check auth
   useEffect(() => {
     async function loadUser() {
       try {
-        const res = await fetch('/api/auth/me');
+        const res = await authFetch('/api/auth/me');
         if (res.ok) {
           const json = await res.json();
           setCurrentUser(json.user);
+        } else if (!isPublicPage) {
+          router.push('/login');
         }
       } catch (err) {
         console.error('Failed loading user session:', err);
+        if (!isPublicPage) {
+          router.push('/login');
+        }
       } finally {
         setLoading(false);
       }
     }
     loadUser();
-  }, [pathname]);
-
-  // If public pages like /login or /verifikasi/... don't show full dashboard layout
-  const isPublicPage = pathname === '/login' || pathname.startsWith('/verifikasi');
+  }, [pathname, isPublicPage]);
 
   if (isPublicPage) {
     return <main className="min-h-screen bg-slate-50">{children}</main>;
@@ -61,3 +68,4 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 }
 
 export default AppLayout;
+

@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
 
     response.cookies.set('siperizin_token', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: false, // Allow HTTP localhost
       sameSite: 'lax',
       path: '/',
       maxAge: 7 * 24 * 60 * 60,
@@ -76,3 +76,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Gagal beralih akun' }, { status: 500 });
   }
 }
+

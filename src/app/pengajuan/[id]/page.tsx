@@ -24,6 +24,7 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import ApprovalTimeline from '@/components/ui/ApprovalTimeline';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function RequestDetailPage({ params }: { params: { id: string } }) {
   const router = useRouter();
@@ -42,8 +43,8 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
   const loadData = async () => {
     try {
       const [reqRes, meRes] = await Promise.all([
-        fetch(`/api/requests/${requestId}`),
-        fetch('/api/auth/me'),
+        authFetch(`/api/requests/${requestId}`),
+        authFetch('/api/auth/me'),
       ]);
 
       if (reqRes.ok) {
@@ -79,7 +80,7 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
 
     try {
       setActionLoading(true);
-      const res = await fetch(`/api/requests/${requestId}/approve`, {
+      const res = await authFetch(`/api/requests/${requestId}/approve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -435,3 +436,4 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
     </div>
   );
 }
+

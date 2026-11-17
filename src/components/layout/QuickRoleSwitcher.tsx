@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { UserCheck, ChevronDown, Check, Shield } from 'lucide-react';
+import { setStoredToken } from '@/lib/clientAuth';
 
 interface QuickRoleSwitcherProps {
   currentUsername?: string;
@@ -36,8 +37,12 @@ export function QuickRoleSwitcher({ currentUsername }: QuickRoleSwitcherProps) {
       });
 
       if (res.ok) {
+        const data = await res.json();
+        if (data.token) {
+          setStoredToken(data.token);
+          localStorage.setItem('siperizin_user', JSON.stringify(data.user));
+        }
         setIsOpen(false);
-        router.refresh();
         window.location.reload();
       } else {
         alert('Gagal beralih akun');
@@ -109,3 +114,4 @@ export function QuickRoleSwitcher({ currentUsername }: QuickRoleSwitcherProps) {
 }
 
 export default QuickRoleSwitcher;
+

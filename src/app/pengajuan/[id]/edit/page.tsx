@@ -12,6 +12,7 @@ import {
   MapPin,
   Sparkles,
 } from 'lucide-react';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function EditRequestPage({ params }: { params: { id: string } }) {
   const router = useRouter();
@@ -32,7 +33,7 @@ export default function EditRequestPage({ params }: { params: { id: string } }) 
   useEffect(() => {
     async function loadRequest() {
       try {
-        const res = await fetch(`/api/requests/${requestId}`);
+        const res = await authFetch(`/api/requests/${requestId}`);
         if (res.ok) {
           const json = await res.json();
           const r = json.data;
@@ -68,7 +69,7 @@ export default function EditRequestPage({ params }: { params: { id: string } }) 
         const formData = new FormData();
         formData.append('file', attachmentFile);
 
-        const uploadRes = await fetch('/api/upload', {
+        const uploadRes = await authFetch('/api/upload', {
           method: 'POST',
           body: formData,
         });
@@ -82,7 +83,7 @@ export default function EditRequestPage({ params }: { params: { id: string } }) 
         attachmentName = uploadData.name;
       }
 
-      const res = await fetch(`/api/requests/${requestId}`, {
+      const res = await authFetch(`/api/requests/${requestId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -251,3 +252,4 @@ export default function EditRequestPage({ params }: { params: { id: string } }) 
     </div>
   );
 }
+

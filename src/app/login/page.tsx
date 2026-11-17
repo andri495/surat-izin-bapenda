@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Shield, Lock, User, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
+import { setStoredToken } from '@/lib/clientAuth';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,8 +20,7 @@ export default function LoginPage() {
     { label: 'Administrator', user: 'admin', pass: 'admin123', role: 'Admin' },
   ];
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const doLogin = async (targetUser: string, targetPass: string) => {
     setError(null);
     setLoading(true);
 
@@ -28,7 +28,7 @@ export default function LoginPage() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username: targetUser, password: targetPass }),
       });
 
       const data = await res.json();
@@ -36,18 +36,27 @@ export default function LoginPage() {
         throw new Error(data.error || 'Login gagal');
       }
 
-      router.push('/dashboard');
-      router.refresh();
+      if (data.token) {
+        setStoredToken(data.token);
+        localStorage.setItem('siperizin_user', JSON.stringify(data.user));
+      }
+
+      window.location.href = '/dashboard';
     } catch (err: any) {
       setError(err.message);
-    } finally {
       setLoading(false);
     }
+  };
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    doLogin(username, password);
   };
 
   const handleSelectPreset = (u: string, p: string) => {
     setUsername(u);
     setPassword(p);
+    doLogin(u, p);
   };
 
   return (
@@ -178,3 +187,4 @@ export default function LoginPage() {
     </div>
   );
 }
+

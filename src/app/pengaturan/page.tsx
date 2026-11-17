@@ -13,6 +13,7 @@ import {
   Mail,
   AlertCircle,
 } from 'lucide-react';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function PengaturanAkunPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -25,7 +26,7 @@ export default function PengaturanAkunPage() {
   useEffect(() => {
     async function loadMe() {
       try {
-        const res = await fetch('/api/auth/me');
+        const res = await authFetch('/api/auth/me');
         if (res.ok) {
           const json = await res.json();
           setCurrentUser(json.user);
@@ -230,3 +231,4 @@ export default function PengaturanAkunPage() {
     </div>
   );
 }
+

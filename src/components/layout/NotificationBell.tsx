@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
+import { authFetch } from '@/lib/clientAuth';
 
 export function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
@@ -11,7 +12,7 @@ export function NotificationBell() {
 
   const fetchNotifications = async () => {
     try {
-      const res = await fetch('/api/notifications');
+      const res = await authFetch('/api/notifications');
       if (res.ok) {
         const json = await res.json();
         setNotifications(json.data || []);
@@ -30,7 +31,7 @@ export function NotificationBell() {
 
   const handleMarkAllRead = async () => {
     try {
-      await fetch('/api/notifications', {
+      await authFetch('/api/notifications', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ markAllRead: true }),
@@ -123,3 +124,4 @@ export function NotificationBell() {
 }
 
 export default NotificationBell;
+

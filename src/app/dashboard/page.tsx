@@ -18,6 +18,7 @@ import {
 import StatusBadge from '@/components/ui/StatusBadge';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function DashboardPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -28,8 +29,8 @@ export default function DashboardPage() {
     async function loadData() {
       try {
         const [meRes, reqRes] = await Promise.all([
-          fetch('/api/auth/me'),
-          fetch('/api/requests?limit=10'),
+          authFetch('/api/auth/me'),
+          authFetch('/api/requests?limit=10'),
         ]);
 
         if (meRes.ok) {
@@ -336,3 +337,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+

@@ -75,3 +75,4 @@ export function StatusBadge({ status, size = 'md' }: StatusBadgeProps) {
 }
 
 export default StatusBadge;
+

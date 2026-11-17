@@ -14,6 +14,7 @@ import {
   Mail,
   ShieldCheck,
 } from 'lucide-react';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function AdminPegawaiPage() {
   const [employees, setEmployees] = useState<any[]>([]);
@@ -44,7 +45,7 @@ export default function AdminPegawaiPage() {
     setLoading(true);
     try {
       const [empRes, deptRes] = await Promise.all([
-        fetch('/api/admin/employees'),
+        authFetch('/api/admin/employees'),
         fetch('/api/admin/departments'),
       ]);
 
@@ -79,7 +80,7 @@ export default function AdminPegawaiPage() {
 
     try {
       setSaving(true);
-      const res = await fetch('/api/admin/employees', {
+      const res = await authFetch('/api/admin/employees', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -419,3 +420,4 @@ export default function AdminPegawaiPage() {
     </div>
   );
 }
+

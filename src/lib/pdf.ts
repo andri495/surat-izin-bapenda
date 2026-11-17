@@ -298,3 +298,4 @@ function terbilang(n: number): string {
   if (n < 100) return terbilang(Math.floor(n / 10)) + ' puluh ' + terbilang(n % 10);
   return n.toString();
 }
+
