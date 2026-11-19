@@ -1,7 +1,7 @@
 import React from 'react';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
-import { CheckCircle2, Clock, XCircle, AlertCircle, FileCheck, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Clock, XCircle, AlertCircle, FileCheck, ShieldCheck, ArrowRight } from 'lucide-react';
 
 interface ApprovalItem {
   id?: string;
@@ -29,6 +29,9 @@ interface ApprovalTimelineProps {
     issueDate: string | Date;
     documentHash: string;
   } | null;
+  applicantRole?: string;
+  applicantPosition?: string;
+  hasRoom?: boolean;
 }
 
 export function ApprovalTimeline({
@@ -38,7 +41,28 @@ export function ApprovalTimeline({
   rejectionReason,
   revisionNotes,
   issuedDocument,
+  applicantRole,
+  applicantPosition,
+  hasRoom,
 }: ApprovalTimelineProps) {
+  const isKaRuangan =
+    applicantRole === 'KEPALA_RUANGAN' ||
+    (applicantPosition || '').toLowerCase().includes('kepala seksi') ||
+    (applicantPosition || '').toLowerCase().includes('kepala ruangan') ||
+    (applicantPosition || '').toLowerCase().includes('kasubbag') ||
+    (applicantPosition || '').toLowerCase().includes('kepala subbagian');
+
+  const isKaBidang =
+    applicantRole === 'KEPALA_BIDANG' ||
+    (applicantPosition || '').toLowerCase().includes('kepala bidang') ||
+    (applicantPosition || '').toLowerCase().includes('sekretaris badan');
+
+  const isKaBadan =
+    applicantRole === 'KEPALA_BADAN' ||
+    (applicantPosition || '').toLowerCase().includes('kepala badan');
+
+  const isStaffWithoutRoom = hasRoom === false && !isKaRuangan && !isKaBidang && !isKaBadan;
+
   const steps = [
     {
       order: 1,
@@ -70,9 +94,22 @@ export function ApprovalTimeline({
     <div className="relative pl-6 sm:pl-8 space-y-6 before:absolute before:left-3 sm:before:left-4 before:top-3 before:bottom-3 before:w-0.5 before:bg-slate-200">
       {steps.map((step) => {
         const approvalRecord = approvals.find((a) => a.stepOrder === step.order);
-        let stepState: 'completed' | 'active' | 'pending' | 'rejected' | 'revision' = 'pending';
+        let stepState: 'completed' | 'active' | 'pending' | 'rejected' | 'revision' | 'bypassed' = 'pending';
 
-        if (step.order === 4) {
+        // Check if this step is bypassed due to structural hierarchy (direct superior)
+        const isStep1Bypassed =
+          step.order === 1 &&
+          !approvalRecord &&
+          (isKaRuangan || isKaBidang || isKaBadan || isStaffWithoutRoom || currentStep >= 2);
+
+        const isStep2Bypassed =
+          step.order === 2 &&
+          !approvalRecord &&
+          (isKaBidang || isKaBadan);
+
+        if (isStep1Bypassed || isStep2Bypassed) {
+          stepState = 'bypassed';
+        } else if (step.order === 4) {
           if (status === 'DISETUJUI' && issuedDocument) {
             stepState = 'completed';
           } else {
@@ -101,6 +138,8 @@ export function ApprovalTimeline({
               className={`absolute -left-6 sm:-left-8 top-1 w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center ring-4 ring-white ${
                 stepState === 'completed'
                   ? 'bg-emerald-600 text-white shadow-sm'
+                  : stepState === 'bypassed'
+                  ? 'bg-sky-100 text-sky-700 border border-sky-300 shadow-2xs'
                   : stepState === 'active'
                   ? 'bg-bapenda-navy-900 text-white shadow-md animate-pulse'
                   : stepState === 'rejected'
@@ -112,6 +151,8 @@ export function ApprovalTimeline({
             >
               {stepState === 'completed' ? (
                 <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />
+              ) : stepState === 'bypassed' ? (
+                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-700" />
               ) : stepState === 'active' ? (
                 <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               ) : stepState === 'rejected' ? (
@@ -128,6 +169,8 @@ export function ApprovalTimeline({
               className={`rounded-xl border p-4 transition-all ${
                 stepState === 'completed'
                   ? 'bg-emerald-50/40 border-emerald-200'
+                  : stepState === 'bypassed'
+                  ? 'bg-sky-50/40 border-sky-200'
                   : stepState === 'active'
                   ? 'bg-white border-bapenda-navy-300 shadow-sm ring-1 ring-bapenda-navy-100'
                   : stepState === 'rejected'
@@ -145,6 +188,12 @@ export function ApprovalTimeline({
                       Selesai Disetujui
                     </span>
                   )}
+                  {stepState === 'bypassed' && (
+                    <span className="text-xs bg-sky-100 text-sky-800 px-2 py-0.5 rounded font-semibold inline-flex items-center gap-1">
+                      <ArrowRight className="w-3 h-3 text-sky-600" />
+                      Dilewati (Langsung ke Atasan)
+                    </span>
+                  )}
                   {stepState === 'active' && (
                     <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-medium">
                       Sedang Diproses
@@ -158,7 +207,13 @@ export function ApprovalTimeline({
                 )}
               </div>
 
-              <p className="text-xs text-slate-600 mb-2">{step.desc}</p>
+              <p className="text-xs text-slate-600 mb-2">
+                {stepState === 'bypassed'
+                  ? step.order === 1
+                    ? `Pemohon berkedudukan sebagai ${applicantPosition || 'Kepala Ruangan / Seksi'}, permohonan langsung diajukan ke atasan langsung (Kepala Bidang).`
+                    : `Pemohon berkedudukan sebagai ${applicantPosition || 'Kepala Bidang'}, permohonan langsung diajukan ke atasan langsung (Kepala Badan).`
+                  : step.desc}
+              </p>
 
               {/* Approver Details if available */}
               {approvalRecord?.approver && (

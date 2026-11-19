@@ -3,6 +3,8 @@ import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { logAudit } from '@/lib/audit';
 import { notifyWorkflowTransition } from '@/lib/notifications';
+import crypto from 'crypto';
+import QRCode from 'qrcode';
 
 export async function GET(req: NextRequest) {
   const { user, errorResponse } = await requireAuth(req);
@@ -96,6 +98,11 @@ export async function GET(req: NextRequest) {
             include: {
               department: true,
               room: true,
+              user: {
+                include: {
+                  role: true,
+                },
+              },
             },
           },
           letterType: true,
@@ -258,6 +265,54 @@ export async function POST(req: NextRequest) {
     });
     const requestNumber = `REQ-${yearMonth}-${String(countThisMonth + 1).padStart(3, '0')}`;
 
+    // Tentukan tahap awal dan atasan langsung berdasarkan jabatan & struktur organisasi
+    const applicantRole = user.role.code;
+    const position = (user.employee?.position || '').toLowerCase();
+    const hasRoom = !!user.employee?.roomId;
+
+    let initialStatus = 'MENUNGGU_KEPALA_RUANGAN';
+    let initialStep = 1;
+    let nextNotificationRole: 'KEPALA_RUANGAN' | 'KEPALA_BIDANG' | 'KEPALA_BADAN' | 'PEGAWAI' | undefined = 'KEPALA_RUANGAN';
+    let successMessage = 'Pengajuan surat izin berhasil dikirimkan ke Kepala Ruangan.';
+
+    const isKaRuangan =
+      applicantRole === 'KEPALA_RUANGAN' ||
+      position.includes('kepala seksi') ||
+      position.includes('kepala ruangan') ||
+      position.includes('kasubbag') ||
+      position.includes('kepala subbagian');
+
+    const isKaBidang =
+      applicantRole === 'KEPALA_BIDANG' ||
+      position.includes('kepala bidang') ||
+      position.includes('sekretaris badan');
+
+    const isKaBadan =
+      applicantRole === 'KEPALA_BADAN' ||
+      position.includes('kepala badan');
+
+    if (isKaBadan) {
+      // Kepala Badan: Pimpinan tertinggi, langsung berstatus disetujui
+      initialStatus = 'DISETUJUI';
+      initialStep = 4;
+      nextNotificationRole = undefined;
+      successMessage = 'Pengajuan surat izin Kepala Badan telah disahkan secara otomatis.';
+    } else if (isKaBidang) {
+      // Kepala Bidang: Langsung ke atasan langsung (Kepala Badan)
+      initialStatus = 'MENUNGGU_KEPALA_BADAN';
+      initialStep = 3;
+      nextNotificationRole = 'KEPALA_BADAN';
+      successMessage = 'Pengajuan surat izin dari Kepala Bidang langsung diteruskan ke atasan langsung Anda (Kepala Badan).';
+    } else if (isKaRuangan || (!hasRoom && user.employee?.departmentId)) {
+      // Kepala Ruangan: Langsung ke atasan langsung (Kepala Bidang)
+      initialStatus = 'MENUNGGU_KEPALA_BIDANG';
+      initialStep = 2;
+      nextNotificationRole = 'KEPALA_BIDANG';
+      successMessage = isKaRuangan
+        ? 'Pengajuan surat izin dari Kepala Ruangan langsung diteruskan ke atasan langsung Anda (Kepala Bidang).'
+        : 'Pengajuan surat izin langsung diteruskan ke atasan langsung Anda (Kepala Bidang).';
+    }
+
     const newRequest = await prisma.letterRequest.create({
       data: {
         requestNumber,
@@ -272,16 +327,64 @@ export async function POST(req: NextRequest) {
         activityName: activityName || null,
         attachmentUrl: finalAttachmentUrl,
         attachmentName: finalAttachmentName,
-        status: 'MENUNGGU_KEPALA_RUANGAN',
-        currentStep: 1,
+        status: initialStatus,
+        currentStep: initialStep,
       },
       include: {
         employee: {
-          include: { department: true, room: true },
+          include: {
+            department: true,
+            room: true,
+            user: { include: { role: true } },
+          },
         },
         letterType: true,
       },
     });
+
+    // Jika pemohon adalah Kepala Badan dan status langsung DISETUJUI, terbitkan dokumen resmi
+    if (initialStatus === 'DISETUJUI') {
+      const currentYear = new Date().getFullYear();
+      const docCount = await prisma.letterDocument.count();
+      const sequence = String(docCount + 1).padStart(3, '0');
+      const docNumber = `800/${sequence}/V.03/${currentYear}`;
+
+      const docHash = crypto
+        .createHash('sha256')
+        .update(`${docNumber}|${newRequest.id}|${user.employee.nip}|${Date.now()}`)
+        .digest('hex');
+
+      const letterDoc = await prisma.letterDocument.create({
+        data: {
+          letterRequestId: newRequest.id,
+          documentNumber: docNumber,
+          issueDate: new Date(),
+          documentHash: docHash,
+          status: 'ISSUED',
+          generatedByNip: user.employee.nip,
+          generatedByName: user.employee.name,
+        },
+      });
+
+      const verificationCode = crypto.randomBytes(16).toString('hex');
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+      const verificationUrl = `${appUrl}/verifikasi/${verificationCode}`;
+
+      const qrCodeDataUrl = await QRCode.toDataURL(verificationUrl, {
+        margin: 1,
+        width: 200,
+        color: { dark: '#0F2744', light: '#FFFFFF' },
+      });
+
+      await prisma.documentVerification.create({
+        data: {
+          documentId: letterDoc.id,
+          verificationCode,
+          verificationUrl,
+          qrCodeDataUrl,
+        },
+      });
+    }
 
     // Write audit log
     await logAudit({
@@ -296,25 +399,29 @@ export async function POST(req: NextRequest) {
         durationDays,
         startDate,
         endDate,
+        initialStatus,
+        initialStep,
       },
       req,
     });
 
-    // Notify Kepala Ruangan
-    await notifyWorkflowTransition({
-      nextRoleCode: 'KEPALA_RUANGAN',
-      nextDepartmentId: user.employee.departmentId,
-      nextRoomId: user.employee.roomId,
-      requestNumber,
-      employeeName: user.employee.name,
-      letterTypeName: letterType.name,
-      status: 'MENUNGGU_KEPALA_RUANGAN',
-      requesterUserId: user.id,
-    });
+    // Notify atasan langsung
+    if (nextNotificationRole) {
+      await notifyWorkflowTransition({
+        nextRoleCode: nextNotificationRole,
+        nextDepartmentId: user.employee.departmentId,
+        nextRoomId: user.employee.roomId,
+        requestNumber,
+        employeeName: user.employee.name,
+        letterTypeName: letterType.name,
+        status: initialStatus,
+        requesterUserId: user.id,
+      });
+    }
 
     return NextResponse.json({
       success: true,
-      message: 'Pengajuan surat izin berhasil dikirimkan ke Kepala Ruangan.',
+      message: successMessage,
       data: newRequest,
     });
   } catch (error: any) {

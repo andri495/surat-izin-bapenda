@@ -20,6 +20,11 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
           include: {
             department: true,
             room: true,
+            user: {
+              include: {
+                role: true,
+              },
+            },
           },
         },
         letterType: {
@@ -100,7 +105,40 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     const diffTime = Math.abs(end.getTime() - start.getTime());
     const durationDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
 
-    // Resubmit resets to step 1 (Kepala Ruangan)
+    // Tentukan tahap atasan langsung pengembalian revisi sesuai jabatan
+    const applicantRole = user.role.code;
+    const position = (user.employee?.position || '').toLowerCase();
+    const hasRoom = !!existing.employee?.roomId;
+
+    let resubmitStatus = 'MENUNGGU_KEPALA_RUANGAN';
+    let resubmitStep = 1;
+    let nextNotifyRole: 'KEPALA_RUANGAN' | 'KEPALA_BIDANG' | 'KEPALA_BADAN' | 'PEGAWAI' = 'KEPALA_RUANGAN';
+    let resubmitMessage = 'Perbaikan pengajuan berhasil dikirim kembali ke Kepala Ruangan';
+
+    const isKaRuangan =
+      applicantRole === 'KEPALA_RUANGAN' ||
+      position.includes('kepala seksi') ||
+      position.includes('kepala ruangan') ||
+      position.includes('kasubbag') ||
+      position.includes('kepala subbagian');
+
+    const isKaBidang =
+      applicantRole === 'KEPALA_BIDANG' ||
+      position.includes('kepala bidang') ||
+      position.includes('sekretaris badan');
+
+    if (isKaBidang) {
+      resubmitStatus = 'MENUNGGU_KEPALA_BADAN';
+      resubmitStep = 3;
+      nextNotifyRole = 'KEPALA_BADAN';
+      resubmitMessage = 'Perbaikan pengajuan berhasil dikirim kembali ke Kepala Badan';
+    } else if (isKaRuangan || (!hasRoom && existing.employee?.departmentId)) {
+      resubmitStatus = 'MENUNGGU_KEPALA_BIDANG';
+      resubmitStep = 2;
+      nextNotifyRole = 'KEPALA_BIDANG';
+      resubmitMessage = 'Perbaikan pengajuan berhasil dikirim kembali ke Kepala Bidang';
+    }
+
     const updated = await prisma.letterRequest.update({
       where: { id: existing.id },
       data: {
@@ -112,8 +150,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         activityName: activityName !== undefined ? activityName : existing.activityName,
         attachmentUrl: attachmentUrl !== undefined ? attachmentUrl : existing.attachmentUrl,
         attachmentName: attachmentName !== undefined ? attachmentName : existing.attachmentName,
-        status: 'MENUNGGU_KEPALA_RUANGAN',
-        currentStep: 1,
+        status: resubmitStatus,
+        currentStep: resubmitStep,
         revisionNotes: null,
       },
       include: {
@@ -128,24 +166,24 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       action: 'RESUBMIT_REVISION',
       entity: 'LetterRequest',
       entityId: existing.id,
-      details: { requestNumber: existing.requestNumber, changes: body },
+      details: { requestNumber: existing.requestNumber, changes: body, resubmitStatus, resubmitStep },
       req,
     });
 
     await notifyWorkflowTransition({
-      nextRoleCode: 'KEPALA_RUANGAN',
+      nextRoleCode: nextNotifyRole,
       nextDepartmentId: existing.employee.departmentId,
       nextRoomId: existing.employee.roomId,
       requestNumber: existing.requestNumber,
       employeeName: existing.employee.name,
       letterTypeName: existing.letterType.name,
-      status: 'MENUNGGU_KEPALA_RUANGAN',
+      status: resubmitStatus,
       requesterUserId: user.id,
     });
 
     return NextResponse.json({
       success: true,
-      message: 'Perbaikan pengajuan berhasil dikirim kembali ke Kepala Ruangan',
+      message: resubmitMessage,
       data: updated,
     });
   } catch (error: any) {

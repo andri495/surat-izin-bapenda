@@ -133,7 +133,12 @@ export default function PersetujuanKabanPage() {
                             </p>
                           </div>
                         ) : (
-                          <span className="text-slate-400 text-xs">-</span>
+                          <div className="text-xs bg-sky-50 text-sky-800 p-2 rounded-lg border border-sky-200">
+                            <span className="font-semibold block text-sky-900">Langsung ke Atasan:</span>
+                            <p className="text-[10px] text-sky-700 mt-0.5">
+                              Permohonan dari Ka. Bidang / Bawahan Langsung Kaban
+                            </p>
+                          </div>
                         )}
                       </td>
                       <td className="py-3.5 px-4 text-right">

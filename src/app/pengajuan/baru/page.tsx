@@ -54,6 +54,42 @@ export default function NewRequestPage() {
 
   const selectedType = letterTypes.find((t) => t.id === selectedTypeId);
 
+  const userRole = currentUser?.role;
+  const userPosition = (currentUser?.employee?.position || '').toLowerCase();
+  const userHasRoom = !!currentUser?.employee?.roomId;
+
+  const isUserKaRuangan =
+    userRole === 'KEPALA_RUANGAN' ||
+    userPosition.includes('kepala seksi') ||
+    userPosition.includes('kepala ruangan') ||
+    userPosition.includes('kasubbag') ||
+    userPosition.includes('kepala subbagian');
+
+  const isUserKaBidang =
+    userRole === 'KEPALA_BIDANG' ||
+    userPosition.includes('kepala bidang') ||
+    userPosition.includes('sekretaris badan');
+
+  const isUserKaBadan =
+    userRole === 'KEPALA_BADAN' ||
+    userPosition.includes('kepala badan');
+
+  let hierarchyNotice = 'Permohonan izin akan diteruskan berjenjang: Kepala Ruangan → Kepala Bidang → Kepala Badan.';
+  let footerNotice = 'Pengajuan akan langsung diteruskan ke Kepala Ruangan Anda.';
+
+  if (isUserKaBadan) {
+    hierarchyNotice = 'Sebagai Kepala Badan (Pimpinan Tertinggi), pengajuan izin Anda akan langsung disahkan secara otomatis.';
+    footerNotice = 'Pengajuan akan langsung disahkan otomatis sebagai Kepala Badan.';
+  } else if (isUserKaBidang) {
+    hierarchyNotice = 'Sebagai Kepala Bidang, permohonan izin Anda langsung diajukan ke atasan langsung Anda: Kepala Badan.';
+    footerNotice = 'Pengajuan akan langsung diteruskan ke atasan langsung: Kepala Badan.';
+  } else if (isUserKaRuangan || (!userHasRoom && currentUser?.employee?.departmentId)) {
+    hierarchyNotice = isUserKaRuangan
+      ? 'Sebagai Kepala Ruangan / Seksi, permohonan izin Anda langsung diajukan ke atasan langsung: Kepala Bidang, lalu ke Kepala Badan.'
+      : 'Sebagai Pegawai langsung di bawah Bidang, permohonan izin Anda langsung diajukan ke atasan langsung: Kepala Bidang, lalu ke Kepala Badan.';
+    footerNotice = 'Pengajuan akan langsung diteruskan ke atasan langsung: Kepala Bidang.';
+  }
+
   useEffect(() => {
     async function init() {
       try {
@@ -263,6 +299,17 @@ export default function NewRequestPage() {
               {currentUser?.employee?.position || '-'} ({currentUser?.employee?.department?.name || 'BAPENDA'})
             </span>
           </div>
+        </div>
+
+        {/* Superior Routing Info Pill */}
+        <div className="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
+          <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-900 font-bold text-[10px] shrink-0 self-start sm:self-auto">
+            <Sparkles className="w-3 h-3 text-cyan-700" />
+            <span>ALUR PERSETUJUAN JABATAN</span>
+          </div>
+          <span className="text-slate-600 font-medium leading-relaxed">
+            {hierarchyNotice}
+          </span>
         </div>
       </div>
 
@@ -558,8 +605,8 @@ export default function NewRequestPage() {
         {/* Submit Button */}
         <div className="pt-4 flex items-center justify-between">
           <div className="text-xs text-slate-500 flex items-center gap-1.5">
-            <Info className="w-4 h-4 text-slate-400" />
-            <span>Pengajuan akan langsung diteruskan ke Kepala Ruangan Anda.</span>
+            <Info className="w-4 h-4 text-cyan-700 shrink-0" />
+            <span className="font-medium text-slate-700">{footerNotice}</span>
           </div>
 
           <button

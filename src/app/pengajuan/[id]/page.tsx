@@ -155,6 +155,22 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
   const showApprovalPanel = canApproveRuangan || canApproveBidang || canApproveKaban;
   const isAdminMonitoring = role === 'ADMIN';
 
+  // Identifikasi posisi pemohon untuk penyesuaian alur hierarki
+  const applicantRole = request.employee?.user?.role?.code;
+  const applicantPosition = (request.employee?.position || '').toLowerCase();
+  const isKaRuangan =
+    applicantRole === 'KEPALA_RUANGAN' ||
+    applicantPosition.includes('kepala seksi') ||
+    applicantPosition.includes('kepala ruangan') ||
+    applicantPosition.includes('kasubbag') ||
+    applicantPosition.includes('kepala subbagian');
+  const isKaBidang =
+    applicantRole === 'KEPALA_BIDANG' ||
+    applicantPosition.includes('kepala bidang') ||
+    applicantPosition.includes('sekretaris badan');
+  const hasStep1Bypassed = isKaRuangan || isKaBidang || (!request.employee?.roomId && !!request.employee?.departmentId);
+  const hasStep2Bypassed = isKaBidang;
+
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       {/* Top Navigation */}
@@ -493,7 +509,9 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
                   {/* 4-Step Hierarchy Mini Progress */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                     <div className={`p-2.5 rounded-xl border text-xs transition ${
-                      request.currentStep === 1
+                      hasStep1Bypassed
+                        ? 'bg-sky-50 border-sky-200 text-sky-900'
+                        : request.currentStep === 1
                         ? 'bg-amber-50 border-amber-300 text-amber-950 font-bold ring-1 ring-amber-300'
                         : request.currentStep > 1
                         ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
@@ -502,12 +520,20 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
                       <span className="text-[10px] block opacity-70">Tahap 1</span>
                       <span className="text-xs font-semibold">Ka. Ruangan</span>
                       <span className="text-[9px] block mt-0.5">
-                        {request.currentStep > 1 ? '✓ Selesai' : request.currentStep === 1 ? 'Sedang Diperiksa' : 'Menunggu'}
+                        {hasStep1Bypassed
+                          ? 'Dilewati (Langsung ke Atasan)'
+                          : request.currentStep > 1
+                          ? '✓ Selesai'
+                          : request.currentStep === 1
+                          ? 'Sedang Diperiksa'
+                          : 'Menunggu'}
                       </span>
                     </div>
 
                     <div className={`p-2.5 rounded-xl border text-xs transition ${
-                      request.currentStep === 2
+                      hasStep2Bypassed
+                        ? 'bg-sky-50 border-sky-200 text-sky-900'
+                        : request.currentStep === 2
                         ? 'bg-orange-50 border-orange-300 text-orange-950 font-bold ring-1 ring-orange-300'
                         : request.currentStep > 2
                         ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
@@ -516,7 +542,13 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
                       <span className="text-[10px] block opacity-70">Tahap 2</span>
                       <span className="text-xs font-semibold">Ka. Bidang</span>
                       <span className="text-[9px] block mt-0.5">
-                        {request.currentStep > 2 ? '✓ Selesai' : request.currentStep === 2 ? 'Sedang Ditelaah' : 'Menunggu'}
+                        {hasStep2Bypassed
+                          ? 'Dilewati (Langsung ke Atasan)'
+                          : request.currentStep > 2
+                          ? '✓ Selesai'
+                          : request.currentStep === 2
+                          ? 'Sedang Ditelaah'
+                          : 'Menunggu'}
                       </span>
                     </div>
 
@@ -572,6 +604,9 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
               rejectionReason={request.rejectionReason}
               revisionNotes={request.revisionNotes}
               issuedDocument={request.letterDocument}
+              applicantRole={applicantRole}
+              applicantPosition={request.employee?.position}
+              hasRoom={!!request.employee?.roomId}
             />
           </div>
         </div>

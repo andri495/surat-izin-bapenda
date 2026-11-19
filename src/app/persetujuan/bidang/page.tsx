@@ -135,7 +135,14 @@ export default function PersetujuanBidangPage() {
                             )}
                           </div>
                         ) : (
-                          <span className="text-slate-400 text-xs">-</span>
+                          <div className="text-xs bg-sky-50 text-sky-800 p-2 rounded-lg border border-sky-200">
+                            <span className="font-semibold flex items-center gap-1">
+                              <UserCheck className="w-3.5 h-3.5 text-sky-600" /> Langsung ke Atasan
+                            </span>
+                            <p className="text-[10px] text-sky-700 mt-0.5">
+                              Permohonan dari Ka. Ruangan / Staf Bidang
+                            </p>
+                          </div>
                         )}
                       </td>
                       <td className="py-3.5 px-4 text-right">
