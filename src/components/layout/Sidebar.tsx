@@ -80,26 +80,26 @@ export function Sidebar({ role = 'PEGAWAI', isOpen = false, onClose }: SidebarPr
             </nav>
           </div>
 
-          {/* Group 2: Workflow Persetujuan (Role-specific) */}
-          {(isRole(['KEPALA_RUANGAN', 'KEPALA_BIDANG', 'KEPALA_BADAN', 'ADMIN'])) && (
+          {/* Group 2: Workflow Persetujuan (Pejabat Struktural Berwenang) */}
+          {(isRole(['KEPALA_RUANGAN', 'KEPALA_BIDANG', 'KEPALA_BADAN'])) && (
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2 flex items-center justify-between">
                 <span>Persetujuan Berjenjang</span>
               </div>
               <nav className="space-y-1">
-                {(isRole(['KEPALA_RUANGAN', 'ADMIN'])) && (
+                {(isRole(['KEPALA_RUANGAN'])) && (
                   <Link href="/persetujuan/ruangan" onClick={onClose} className={navItemClass('/persetujuan/ruangan')}>
                     <CheckSquare className="w-4 h-4 text-amber-500" />
                     Persetujuan Ka. Ruangan
                   </Link>
                 )}
-                {(isRole(['KEPALA_BIDANG', 'ADMIN'])) && (
+                {(isRole(['KEPALA_BIDANG'])) && (
                   <Link href="/persetujuan/bidang" onClick={onClose} className={navItemClass('/persetujuan/bidang')}>
                     <ShieldCheck className="w-4 h-4 text-orange-500" />
                     Persetujuan Ka. Bidang
                   </Link>
                 )}
-                {(isRole(['KEPALA_BADAN', 'ADMIN'])) && (
+                {(isRole(['KEPALA_BADAN'])) && (
                   <Link href="/persetujuan/kaban" onClick={onClose} className={navItemClass('/persetujuan/kaban')}>
                     <FileCheck2 className="w-4 h-4 text-emerald-600" />
                     Pengesahan Ka. Badan
@@ -141,6 +141,23 @@ export function Sidebar({ role = 'PEGAWAI', isOpen = false, onClose }: SidebarPr
                 Manajemen Sistem
               </div>
               <nav className="space-y-1">
+                <Link
+                  href="/admin/siasn"
+                  onClick={onClose}
+                  className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                    pathname === '/admin/siasn'
+                      ? 'bg-bapenda-navy-900 text-white shadow-sm'
+                      : 'bg-cyan-50/70 text-cyan-950 hover:bg-cyan-100 border border-cyan-200/60'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Building2 className="w-4 h-4 text-cyan-700" />
+                    <span>Input SIASN / SSCASN</span>
+                  </div>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded font-black bg-cyan-200 text-cyan-900 uppercase">
+                    BKN
+                  </span>
+                </Link>
                 <Link href="/admin/pegawai" onClick={onClose} className={navItemClass('/admin/pegawai')}>
                   <Users className="w-4 h-4 text-blue-500" />
                   Data Pegawai & NIP
@@ -157,17 +174,13 @@ export function Sidebar({ role = 'PEGAWAI', isOpen = false, onClose }: SidebarPr
                   <ScrollText className="w-4 h-4 text-indigo-500" />
                   Template Surat Dinas
                 </Link>
-                <Link href="/admin/audit-log" onClick={onClose} className={navItemClass('/admin/audit-log')}>
-                  <History className="w-4 h-4 text-rose-500" />
-                  Jejak Audit Log
-                </Link>
-                <Link href="/admin/siasn" onClick={onClose} className={navItemClass('/admin/siasn')}>
-                  <Building2 className="w-4 h-4 text-cyan-600" />
-                  Input SIASN / SSCASN
-                </Link>
                 <Link href="/admin/database" onClick={onClose} className={navItemClass('/admin/database')}>
                   <Database className="w-4 h-4 text-emerald-600" />
                   Cadangan & Database
+                </Link>
+                <Link href="/admin/audit-log" onClick={onClose} className={navItemClass('/admin/audit-log')}>
+                  <History className="w-4 h-4 text-rose-500" />
+                  Jejak Audit Log
                 </Link>
               </nav>
             </div>

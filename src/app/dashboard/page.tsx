@@ -137,6 +137,15 @@ export default function DashboardPage() {
                 <span>Pengesahan TTE ({pendingKaban})</span>
               </Link>
             )}
+            {role === 'ADMIN' && (
+              <Link
+                href="/admin/siasn"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl text-xs sm:text-sm shadow-md transition"
+              >
+                <Building className="w-4 h-4 text-cyan-200" />
+                <span>Input SIASN / SSCASN</span>
+              </Link>
+            )}
             <Link
               href="/arsip"
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white font-medium rounded-xl text-xs sm:text-sm backdrop-blur-sm border border-white/20 transition"
@@ -212,6 +221,58 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Administrator Control & BKN Monitoring Overview */}
+      {role === 'ADMIN' && (
+        <div className="bg-gradient-to-br from-slate-900 via-bapenda-navy-950 to-slate-900 rounded-2xl border border-cyan-800/40 p-6 text-white shadow-lg space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-cyan-900/60">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-950/80 text-cyan-300 border border-cyan-500/30 text-[11px] font-bold mb-1">
+                <Building className="w-3.5 h-3.5 text-cyan-400" />
+                <span>PUSAT KONTROL & PENGAWASAN ALUR ADMIN</span>
+              </div>
+              <h3 className="font-extrabold text-white text-base sm:text-lg flex items-center gap-2">
+                <span>Pengawasan Persetujuan Berjenjang & Sinkronisasi SIASN</span>
+              </h3>
+              <p className="text-xs text-slate-300">
+                Admin memantau alur perizinan tanpa hak persetujuan langsung. Berkas yang sah dari Kepala Badan siap diinputkan ke sistem SSCASN / SIASN BKN.
+              </p>
+            </div>
+
+            <Link
+              href="/admin/siasn"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs sm:text-sm font-bold shadow transition shrink-0"
+            >
+              <Building className="w-4 h-4" />
+              <span>Input ke SIASN ({approvedCount} Sah)</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <div className="p-3.5 bg-slate-800/80 rounded-xl border border-slate-700/60">
+              <span className="text-slate-400 text-[11px] block">Tahap 1: Ka. Ruangan</span>
+              <span className="text-lg font-black text-amber-400">{pendingRuangan} Berkas</span>
+              <span className="text-[10px] text-slate-400 block mt-0.5">Pemeriksaan teknis seksi</span>
+            </div>
+            <div className="p-3.5 bg-slate-800/80 rounded-xl border border-slate-700/60">
+              <span className="text-slate-400 text-[11px] block">Tahap 2: Ka. Bidang</span>
+              <span className="text-lg font-black text-orange-400">{pendingBidang} Berkas</span>
+              <span className="text-[10px] text-slate-400 block mt-0.5">Telaah pimpinan bidang</span>
+            </div>
+            <div className="p-3.5 bg-slate-800/80 rounded-xl border border-slate-700/60">
+              <span className="text-slate-400 text-[11px] block">Tahap 3: Ka. Badan (TTE)</span>
+              <span className="text-lg font-black text-sky-400">{pendingKaban} Berkas</span>
+              <span className="text-[10px] text-slate-400 block mt-0.5">Pengesahan sertifikat digital</span>
+            </div>
+            <div className="p-3.5 bg-cyan-950/60 rounded-xl border border-cyan-500/40">
+              <span className="text-cyan-300 text-[11px] block">Tahap 4: Input SIASN BKN</span>
+              <span className="text-lg font-black text-cyan-200">{approvedCount} Berkas Sah</span>
+              <span className="text-[10px] text-cyan-300/80 block mt-0.5">Tugas Admin ke portal BKN</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Workflow Role-Specific Guidance Callout */}
       {role === 'KEPALA_RUANGAN' && pendingRuangan > 0 && (

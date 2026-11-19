@@ -19,6 +19,9 @@ import {
   Paperclip,
   ExternalLink,
   Edit,
+  Shield,
+  Building2,
+  ArrowRight,
 } from 'lucide-react';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ApprovalTimeline from '@/components/ui/ApprovalTimeline';
@@ -132,23 +135,25 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
   const role = currentUser?.role;
   const isOwner = currentUser?.employee?.id === request.employeeId;
 
-  // Determine if current user can take action
+  // Pejabat struktural yang berwenang mengambil tindakan persetujuan
+  // Administrator TIDAK BOLEH klik setujui, hanya bertugas mengontrol dan memantau
   const canApproveRuangan =
-    (role === 'KEPALA_RUANGAN' || role === 'ADMIN') &&
+    role === 'KEPALA_RUANGAN' &&
     request.status === 'MENUNGGU_KEPALA_RUANGAN' &&
-    (!isOwner || role === 'ADMIN');
+    !isOwner;
 
   const canApproveBidang =
-    (role === 'KEPALA_BIDANG' || role === 'ADMIN') &&
+    role === 'KEPALA_BIDANG' &&
     request.status === 'MENUNGGU_KEPALA_BIDANG' &&
-    (!isOwner || role === 'ADMIN');
+    !isOwner;
 
   const canApproveKaban =
-    (role === 'KEPALA_BADAN' || role === 'ADMIN') &&
+    role === 'KEPALA_BADAN' &&
     request.status === 'MENUNGGU_KEPALA_BADAN' &&
-    (!isOwner || role === 'ADMIN');
+    !isOwner;
 
   const showApprovalPanel = canApproveRuangan || canApproveBidang || canApproveKaban;
+  const isAdminMonitoring = role === 'ADMIN';
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -411,6 +416,144 @@ export default function RequestDetailPage({ params }: { params: { id: string } }
                   <span>Tolak Pengajuan</span>
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* Administrator Control & SIASN Integration Panel */}
+          {isAdminMonitoring && (
+            <div>
+              {request.status === 'DISETUJUI' ? (
+                <div className="bg-gradient-to-br from-cyan-50/90 via-white to-blue-50/70 border-2 border-cyan-300 rounded-2xl p-6 shadow-sm space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-cyan-100">
+                    <div>
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-900 text-[11px] font-extrabold mb-1">
+                        <Building2 className="w-3.5 h-3.5 text-cyan-700" />
+                        <span>SIAP DIINPUT KE SISTEM BKN</span>
+                      </div>
+                      <h4 className="font-extrabold text-slate-900 text-base">
+                        Surat Telah Sah — Siap Input ke SIASN / SSCASN
+                      </h4>
+                      <p className="text-xs text-slate-600">
+                        Pengajuan ini telah menyelesaikan seluruh tahapan persetujuan dan disahkan oleh Kepala Badan. Anda dapat menginputkannya ke portal BKN.
+                      </p>
+                    </div>
+
+                    <Link
+                      href="/admin/siasn"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-cyan-800 hover:bg-cyan-900 text-white font-bold rounded-xl text-xs sm:text-sm shadow-md transition shrink-0"
+                    >
+                      <Building2 className="w-4 h-4" />
+                      <span>Input ke SIASN / SSCASN</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div className="p-3 bg-white rounded-xl border border-cyan-100 shadow-2xs">
+                      <span className="text-slate-400 text-[11px] block">Nomor SK / Surat Dinas:</span>
+                      <span className="font-mono font-bold text-slate-900 text-xs">
+                        {request.letterDocument?.documentNumber || '-'}
+                      </span>
+                    </div>
+                    <div className="p-3 bg-white rounded-xl border border-cyan-100 shadow-2xs">
+                      <span className="text-slate-400 text-[11px] block">Status Input SIASN:</span>
+                      <span className={`font-bold text-xs ${request.siasnSynced ? 'text-emerald-700' : 'text-amber-700'}`}>
+                        {request.siasnSynced ? '✓ Sudah Terinput ke BKN' : '⏳ Belum Diinput ke BKN'}
+                      </span>
+                    </div>
+                    <div className="p-3 bg-white rounded-xl border border-cyan-100 shadow-2xs">
+                      <span className="text-slate-400 text-[11px] block">No. Usulan / Tiket BKN:</span>
+                      <span className="font-mono text-slate-700 text-xs font-semibold">
+                        {request.siasnRefNumber || '-'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-4 shadow-sm">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-bapenda-navy-900 text-amber-400 flex items-center justify-center font-bold">
+                        <Shield className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h4 className="font-extrabold text-slate-900 text-sm">Mode Kontrol & Pengawasan Administrator</h4>
+                        <p className="text-[11px] text-slate-500">Pemantauan tertib hierarki perizinan BAPENDA Lampung</p>
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">
+                      Hanya Memantau
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Sesuai regulasi kepegawaian, <strong>Administrator tidak memiliki kewenangan menyetujui izin</strong>. Seluruh persetujuan dilakukan berjenjang oleh Pejabat Struktural (<strong>Kepala Ruangan</strong>, <strong>Kepala Bidang</strong>, dan <strong>Kepala Badan</strong>). Setelah disahkan Kepala Badan, Administrator dapat menginputkannya ke sistem SSCASN / SIASN BKN.
+                  </p>
+
+                  {/* 4-Step Hierarchy Mini Progress */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                    <div className={`p-2.5 rounded-xl border text-xs transition ${
+                      request.currentStep === 1
+                        ? 'bg-amber-50 border-amber-300 text-amber-950 font-bold ring-1 ring-amber-300'
+                        : request.currentStep > 1
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                        : 'bg-white border-slate-200 text-slate-500'
+                    }`}>
+                      <span className="text-[10px] block opacity-70">Tahap 1</span>
+                      <span className="text-xs font-semibold">Ka. Ruangan</span>
+                      <span className="text-[9px] block mt-0.5">
+                        {request.currentStep > 1 ? '✓ Selesai' : request.currentStep === 1 ? 'Sedang Diperiksa' : 'Menunggu'}
+                      </span>
+                    </div>
+
+                    <div className={`p-2.5 rounded-xl border text-xs transition ${
+                      request.currentStep === 2
+                        ? 'bg-orange-50 border-orange-300 text-orange-950 font-bold ring-1 ring-orange-300'
+                        : request.currentStep > 2
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                        : 'bg-white border-slate-200 text-slate-500'
+                    }`}>
+                      <span className="text-[10px] block opacity-70">Tahap 2</span>
+                      <span className="text-xs font-semibold">Ka. Bidang</span>
+                      <span className="text-[9px] block mt-0.5">
+                        {request.currentStep > 2 ? '✓ Selesai' : request.currentStep === 2 ? 'Sedang Ditelaah' : 'Menunggu'}
+                      </span>
+                    </div>
+
+                    <div className={`p-2.5 rounded-xl border text-xs transition ${
+                      request.currentStep === 3
+                        ? 'bg-sky-50 border-sky-300 text-sky-950 font-bold ring-1 ring-sky-300'
+                        : request.currentStep > 3
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                        : 'bg-white border-slate-200 text-slate-500'
+                    }`}>
+                      <span className="text-[10px] block opacity-70">Tahap 3</span>
+                      <span className="text-xs font-semibold">Ka. Badan (TTE)</span>
+                      <span className="text-[9px] block mt-0.5">
+                        {request.currentStep > 3 ? '✓ Sah & Terbit' : request.currentStep === 3 ? 'Sedang Pengesahan' : 'Menunggu'}
+                      </span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl border border-dashed border-cyan-300 bg-cyan-50/40 text-cyan-900 text-xs">
+                      <span className="text-[10px] block text-cyan-700 font-bold">Tahap 4 (Admin)</span>
+                      <span className="text-xs font-bold">Input SIASN BKN</span>
+                      <span className="text-[9px] block mt-0.5 text-cyan-600">
+                        {request.status === 'DISETUJUI' ? 'Siap Diinput' : 'Terkunci (Menunggu Kaban)'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-200/70 text-[11px] text-slate-500 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <span className="flex items-center gap-1.5 font-semibold text-amber-800">
+                      <Clock className="w-3.5 h-3.5" />
+                      Status Saat Ini: {request.status.replace(/_/g, ' ')}
+                    </span>
+                    <span className="text-slate-400 text-[10px]">
+                      Menu input SIASN akan aktif setelah disahkan Kepala Badan.
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

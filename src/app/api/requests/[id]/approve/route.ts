@@ -4,13 +4,19 @@ import { processApproval } from '@/lib/workflow';
 import prisma from '@/lib/prisma';
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+  // Hanya pejabat struktural berwenang yang dapat memberikan persetujuan
+  // Administrator hanya bertugas mengontrol dan memantau, tidak boleh menyetujui izin
   const { user, errorResponse } = await requireAuth(req, [
     'KEPALA_RUANGAN',
     'KEPALA_BIDANG',
     'KEPALA_BADAN',
-    'ADMIN',
   ]);
-  if (errorResponse) return errorResponse;
+  if (errorResponse) {
+    return NextResponse.json(
+      { error: 'Administrator hanya bertugas memantau alur. Persetujuan izin merupakan kewenangan resmi Kepala Ruangan, Kepala Bidang, dan Kepala Badan.' },
+      { status: 403 }
+    );
+  }
 
   if (!user.employee) {
     return NextResponse.json({ error: 'Akun Anda tidak terhubung dengan profil pegawai pejabat' }, { status: 400 });

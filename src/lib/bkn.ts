@@ -9,3 +9,4 @@ export const BKN_CODE_MAPPING: Record<string, { bknName: string; bknCode: string
   KEPERLUAN_PRIBADI: { bknName: 'Cuti Alasan Penting', bknCode: 'CAP-03' },
   KETERANGAN_LAIN: { bknName: 'Cuti Lainnya / Keterangan Dinas', bknCode: 'CLN-07' },
 };
+

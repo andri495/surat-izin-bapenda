@@ -58,8 +58,13 @@ export async function processApproval({
     throw new Error('Data pejabat persetujuan tidak ditemukan');
   }
 
-  // Prevent self-approval if employee is approving their own request (unless admin)
-  if (request.employeeId === approver.id && roleCode !== 'ADMIN') {
+  // Administrator hanya bertugas memantau/mengontrol, tidak boleh menyetujui izin
+  if (roleCode === 'ADMIN') {
+    throw new Error('Administrator tidak memiliki kewenangan persetujuan izin. Persetujuan harus melalui alur berjenjang: Kepala Ruangan, Kepala Bidang, dan Kepala Badan.');
+  }
+
+  // Prevent self-approval if employee is approving their own request
+  if (request.employeeId === approver.id) {
     throw new Error('Pemohon tidak dapat menyetujui pengajuannya sendiri.');
   }
 
@@ -70,7 +75,7 @@ export async function processApproval({
   let auditAction = '';
 
   if (request.status === 'MENUNGGU_KEPALA_RUANGAN') {
-    if (roleCode !== 'KEPALA_RUANGAN' && roleCode !== 'ADMIN') {
+    if (roleCode !== 'KEPALA_RUANGAN') {
       throw new Error('Tahap ini hanya dapat diperiksa oleh Kepala Ruangan.');
     }
     stepOrder = 1;
@@ -87,7 +92,7 @@ export async function processApproval({
       auditAction = 'REJECT_LEVEL_1';
     }
   } else if (request.status === 'MENUNGGU_KEPALA_BIDANG') {
-    if (roleCode !== 'KEPALA_BIDANG' && roleCode !== 'ADMIN') {
+    if (roleCode !== 'KEPALA_BIDANG') {
       throw new Error('Tahap ini hanya dapat disetujui oleh Kepala Bidang.');
     }
     stepOrder = 2;
@@ -104,7 +109,7 @@ export async function processApproval({
       auditAction = 'REJECT_LEVEL_2';
     }
   } else if (request.status === 'MENUNGGU_KEPALA_BADAN') {
-    if (roleCode !== 'KEPALA_BADAN' && roleCode !== 'ADMIN') {
+    if (roleCode !== 'KEPALA_BADAN') {
       throw new Error('Tahap persetujuan akhir hanya dapat disahkan oleh Kepala Badan.');
     }
     stepOrder = 3;
