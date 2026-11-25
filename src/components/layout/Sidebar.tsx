@@ -174,10 +174,12 @@ export function Sidebar({ role = 'PEGAWAI', isOpen = false, onClose }: SidebarPr
                   <ScrollText className="w-4 h-4 text-indigo-500" />
                   Template Surat Dinas
                 </Link>
-                <Link href="/admin/database" onClick={onClose} className={navItemClass('/admin/database')}>
-                  <Database className="w-4 h-4 text-emerald-600" />
-                  Cadangan & Database
-                </Link>
+                {isRole(['ADMIN']) && (
+                  <Link href="/persetujuan/riwayat" onClick={onClose} className={navItemClass('/persetujuan/riwayat')}>
+                    <CheckSquare className="w-4 h-4 text-emerald-600" />
+                    Riwayat Persetujuan
+                  </Link>
+                )}
                 <Link href="/admin/audit-log" onClick={onClose} className={navItemClass('/admin/audit-log')}>
                   <History className="w-4 h-4 text-rose-500" />
                   Jejak Audit Log
