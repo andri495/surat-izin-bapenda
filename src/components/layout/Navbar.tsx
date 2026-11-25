@@ -51,9 +51,13 @@ export function Navbar({ currentUser, onToggleSidebar }: NavbarProps) {
           </button>
 
           <Link href="/dashboard" className="flex items-center gap-3">
-            {/* Government Crest Logo Badge */}
-            <div className="w-10 h-10 rounded-xl bg-bapenda-navy-900 border border-bapenda-gold-500/40 flex items-center justify-center text-white font-bold shadow-md shadow-bapenda-navy-950/10">
-              <span className="text-amber-400 font-serif text-lg tracking-wider">SIP</span>
+            {/* Official BAPENDA Lampung Logo */}
+            <div className="h-10 px-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-sm">
+              <img
+                src="/images/logo-bapenda.jpg"
+                alt="Logo BAPENDA Provinsi Lampung"
+                className="h-7 w-auto object-contain"
+              />
             </div>
             <div className="hidden sm:block">
               <div className="flex items-center gap-2">

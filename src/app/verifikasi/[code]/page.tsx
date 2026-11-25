@@ -206,7 +206,7 @@ export default function DocumentVerificationPage({ params }: { params: { code: s
               <div className="flex items-center justify-between">
                 <div>
                   <div className="font-bold text-bapenda-navy-950 text-sm">
-                    Dr. Ir. H. Slamet Riadi, M.M.
+                    Saipul, S.Sos., M.I.P
                   </div>
                   <div className="text-slate-600">
                     Kepala Badan Pendapatan Daerah Provinsi Lampung

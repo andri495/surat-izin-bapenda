@@ -16,9 +16,9 @@ export function QuickRoleSwitcher({ currentUsername }: QuickRoleSwitcherProps) {
 
   const demoAccounts = [
     { username: 'pegawai', role: 'Pemohon / Pegawai', name: 'Rian Pratama, S.Kom.', badge: 'Pegawai' },
-    { username: 'karuangan', role: 'Kepala Ruangan / Seksi', name: 'Dra. Hj. Siti Rahmawati, M.M.', badge: 'Ka. Ruangan' },
-    { username: 'kabid', role: 'Kepala Bidang Pajak', name: 'H. Ahmad Fauzi, S.E., M.Si.', badge: 'Ka. Bidang' },
-    { username: 'kaban', role: 'Kepala Badan (TTE)', name: 'Dr. Ir. H. Slamet Riadi, M.M.', badge: 'Ka. Badan' },
+    { username: 'karuangan', role: 'Kepala Seksi', name: 'Puji Lestari, S.Pd., M.M.', badge: 'Ka. Seksi' },
+    { username: 'kabid', role: 'Kabid Teknologi Informasi', name: 'Dra. Dina Prawitarini', badge: 'Ka. Bidang' },
+    { username: 'kaban', role: 'Kepala Badan (TTE)', name: 'Saipul, S.Sos., M.I.P', badge: 'Ka. Badan' },
     { username: 'admin', role: 'Administrator Master', name: 'Admin SIPERIZIN', badge: 'Admin' },
   ];
 

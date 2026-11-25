@@ -276,11 +276,12 @@ export default function LaporanRekapitulasiBulananPage() {
          ========================================================================= */}
       <div className="hidden print:block font-serif text-black mb-6">
         <div className="flex items-center justify-between pb-3 border-b-4 border-double border-black">
-          <div className="w-20 h-20 flex items-center justify-center">
-            {/* Lampung Logo placeholder / SVG */}
-            <div className="w-16 h-16 border-2 border-black flex items-center justify-center font-bold text-center text-[10px] uppercase">
-              BAPENDA LAMPUNG
-            </div>
+          <div className="w-24 h-16 flex items-center justify-center">
+            <img
+              src="/images/logo-bapenda.jpg"
+              alt="Logo BAPENDA Lampung"
+              className="w-24 h-auto object-contain"
+            />
           </div>
           <div className="text-center flex-1 px-4">
             <h3 className="text-base font-bold uppercase tracking-wider">

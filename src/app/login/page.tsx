@@ -189,8 +189,12 @@ export default function LoginPage() {
       <div className={`w-full ${activeTab === 'register' ? 'max-w-2xl' : 'max-w-md'} relative z-10 transition-all duration-300`}>
         {/* Header Branding */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-md border border-amber-400/30 text-amber-400 mb-3 shadow-xl">
-            <span className="font-serif font-black text-2xl tracking-wider text-amber-300">SIP</span>
+          <div className="inline-flex items-center justify-center px-5 py-3 rounded-2xl bg-white shadow-xl mb-3 border border-white/60">
+            <img
+              src="/images/logo-bapenda.jpg"
+              alt="Logo BAPENDA Provinsi Lampung"
+              className="h-11 sm:h-12 w-auto object-contain"
+            />
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
             SIPERIZIN BAPENDA

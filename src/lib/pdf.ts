@@ -1,6 +1,8 @@
 import PDFDocument from 'pdfkit';
 import QRCode from 'qrcode';
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 
@@ -72,16 +74,19 @@ export async function generateLetterPDF(data: LetterDocumentData): Promise<Buffe
       // ==========================================
       // 1. KOP SURAT RESMI BAPENDA PROVINSI LAMPUNG
       // ==========================================
-      // Draw provincial seal emblem badge (geometric crest placeholder/badge)
+      const logoPath = path.join(process.cwd(), 'public', 'images', 'logo-bapenda.jpg');
       doc.save();
-      const logoX = leftMargin + 10;
-      const logoY = 38;
-      
-      // Draw stylized government seal crest
-      doc.circle(logoX + 26, logoY + 26, 26).lineWidth(2).strokeColor('#0F2744').stroke();
-      doc.circle(logoX + 26, logoY + 26, 22).lineWidth(1).strokeColor('#D97706').stroke();
-      doc.fontSize(8).fillColor('#0F2744').text('LAMPUNG', logoX + 6, logoY + 20, { width: 40, align: 'center' });
-      doc.fontSize(6).fillColor('#D97706').text('BAPENDA', logoX + 6, logoY + 29, { width: 40, align: 'center' });
+      const logoX = leftMargin + 4;
+      const logoY = 46;
+
+      if (fs.existsSync(logoPath)) {
+        doc.image(logoPath, logoX, logoY, { width: 62 });
+      } else {
+        doc.circle(logoX + 26, logoY + 26, 26).lineWidth(2).strokeColor('#0F2744').stroke();
+        doc.circle(logoX + 26, logoY + 26, 22).lineWidth(1).strokeColor('#D97706').stroke();
+        doc.fontSize(8).fillColor('#0F2744').text('LAMPUNG', logoX + 6, logoY + 20, { width: 40, align: 'center' });
+        doc.fontSize(6).fillColor('#D97706').text('BAPENDA', logoX + 6, logoY + 29, { width: 40, align: 'center' });
+      }
       doc.restore();
 
       // Text Kop Surat
@@ -258,14 +263,14 @@ export async function generateLetterPDF(data: LetterDocumentData): Promise<Buffe
       doc.font('Helvetica-Bold').fontSize(7.5).fillColor('#1E40AF')
         .text('Ditandatangani Secara Elektronik Oleh:', signX + 6, stampY + 6, { width: signWidth - 12, align: 'center' });
       doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#0F2744')
-        .text(kabanApproval ? kabanApproval.approverName : 'Dr. Ir. H. Slamet Riadi, M.M.', signX + 6, stampY + 18, { width: signWidth - 12, align: 'center' });
+        .text(kabanApproval ? kabanApproval.approverName : 'Saipul, S.Sos., M.I.P', signX + 6, stampY + 18, { width: signWidth - 12, align: 'center' });
       doc.font('Helvetica').fontSize(6.5).fillColor('#3B82F6')
         .text('Sertifikat BSrE BSSN ID: BSRE-BAPENDA-KABAN-001', signX + 6, stampY + 32, { width: signWidth - 12, align: 'center' });
 
       // Nama Pejabat & NIP
       const signBottomY = stampY + 54;
       doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#111111')
-        .text(kabanApproval ? kabanApproval.approverName : 'Dr. Ir. H. Slamet Riadi, M.M.', signX, signBottomY, { width: signWidth });
+        .text(kabanApproval ? kabanApproval.approverName : 'Saipul, S.Sos., M.I.P', signX, signBottomY, { width: signWidth });
       
       const rankText = kabanApproval ? kabanApproval.approverPosition : 'Pembina Utama Madya (IV/d)';
       doc.font('Helvetica').fontSize(8.5).fillColor('#333333')
