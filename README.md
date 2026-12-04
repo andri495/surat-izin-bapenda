@@ -88,6 +88,39 @@ Aplikasi telah dilengkapi basis data realistis pejabat dan pegawai BAPENDA Provi
 - **Verifikasi & QR Code**: QRCode Canvas Generator & SHA-256 Checksum Engine
 - **Visualisasi & Grafik**: Recharts Data Analytics Library
 
+### Struktur Kode Berdasarkan Fitur
+
+Halaman URL tetap didefinisikan di `src/app`, sedangkan implementasi tampilan disimpan terpisah di `src/features`. Dengan begitu, kode setiap fitur mudah ditemukan dan dirapikan tanpa mengubah alamat halaman.
+
+```text
+src/
+├── app/                         # Pintu URL Next.js dan API
+│   ├── api/auth/                # Endpoint login, daftar, logout, dan sesi
+│   ├── api/requests/            # Endpoint pengajuan dan persetujuan
+│   ├── admin/                   # URL halaman administrator
+│   ├── dashboard/page.tsx       # Menghubungkan URL ke halaman fitur
+│   └── login/page.tsx
+├── features/
+│   ├── admin/pages/             # Halaman pengelolaan admin
+│   ├── approvals/pages/         # Halaman persetujuan
+│   ├── archive/pages/           # Halaman arsip
+│   ├── auth/pages/              # Halaman login dan autentikasi
+│   ├── dashboard/pages/         # Dashboard
+│   ├── home/pages/              # Halaman utama
+│   ├── reports/pages/           # Laporan
+│   ├── requests/pages/          # Daftar, buat, detail, dan edit pengajuan
+│   ├── settings/pages/          # Pengaturan akun
+│   └── verification/pages/      # Pencarian dan verifikasi surat
+├── components/                  # Komponen bersama, seperti navbar dan badge
+└── lib/                         # Utilitas bersama, autentikasi, dan workflow
+
+prisma/
+├── seed.js                      # Menjalankan proses seed secara berurutan
+└── seed-data/                   # Data master, pengguna, pengajuan, dan lainnya
+```
+
+Contoh: untuk mengubah tampilan login, buka `src/features/auth/pages/LoginPage.tsx`. File `src/app/login/page.tsx` hanya menghubungkan URL `/login` ke tampilan tersebut. Halaman lain memakai pola yang sama; endpoint API tetap berada di `src/app/api` sesuai kelompok fiturnya.
+
 ---
 
 ## 🗄️ Rancangan Database (16 Tabel Relasional)
@@ -200,4 +233,3 @@ Aplikasi telah dilengkapi basis data realistis pejabat dan pegawai BAPENDA Provi
 ---
 **Pemerintah Provinsi Lampung — Badan Pendapatan Daerah**  
 *Mewujudkan Tata Kelola Pelayanan Kedinasan yang Akuntabel, Cepat, dan Transparan.*
-

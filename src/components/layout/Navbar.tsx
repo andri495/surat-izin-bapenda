@@ -38,7 +38,7 @@ export function Navbar({ currentUser, onToggleSidebar }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 shadow-sm shadow-slate-900/5 backdrop-blur-xl">
       <div className="flex items-center justify-between px-4 sm:px-6 h-16">
         {/* Left: Mobile Toggle & Brand Identity */}
         <div className="flex items-center gap-3">
@@ -126,4 +126,3 @@ export function Navbar({ currentUser, onToggleSidebar }: NavbarProps) {
 }
 
 export default Navbar;
-

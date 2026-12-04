@@ -13,6 +13,8 @@ import {
   Phone,
   Mail,
   ShieldCheck,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { authFetch } from '@/lib/clientAuth';
 
@@ -26,6 +28,8 @@ export default function AdminPegawaiPage() {
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
+  const [editingEmployee, setEditingEmployee] = useState<any | null>(null);
+  const [deletingEmployeeId, setDeletingEmployeeId] = useState<string | null>(null);
 
   // Form states
   const [nip, setNip] = useState('');
@@ -74,14 +78,54 @@ export default function AdminPegawaiPage() {
   const selectedDepartment = departments.find((d) => d.id === departmentId);
   const rooms = selectedDepartment?.rooms || [];
 
-  const handleCreateEmployee = async (e: React.FormEvent) => {
+  const openCreateModal = () => {
+    setEditingEmployee(null);
+    setNip('');
+    setName('');
+    setGender('L');
+    setRank('Penata Muda (III/a)');
+    setPosition('');
+    setDepartmentId(departments[0]?.id || '');
+    setRoomId('');
+    setPhone('');
+    setEmail('');
+    setUsername('');
+    setPassword('password123');
+    setRoleCode('PEGAWAI');
+    setModalError(null);
+    setShowModal(true);
+  };
+
+  const openEditModal = (employee: any) => {
+    setEditingEmployee(employee);
+    setNip(employee.nip || '');
+    setName(employee.name || '');
+    setGender(employee.gender || 'L');
+    setRank(employee.rank || '');
+    setPosition(employee.position || '');
+    setDepartmentId(employee.departmentId || '');
+    setRoomId(employee.roomId || '');
+    setPhone(employee.phone || '');
+    setEmail(employee.email || employee.user?.email || '');
+    setUsername(employee.user?.username || '');
+    setPassword('');
+    setRoleCode(employee.user?.role?.code || 'PEGAWAI');
+    setModalError(null);
+    setShowModal(true);
+  };
+
+  const handleSaveEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
     setModalError(null);
 
     try {
       setSaving(true);
-      const res = await authFetch('/api/admin/employees', {
-        method: 'POST',
+      const res = await authFetch(
+        editingEmployee
+          ? `/api/admin/employees/${editingEmployee.id}`
+          : '/api/admin/employees',
+        {
+        method: editingEmployee ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           nip,
@@ -101,20 +145,34 @@ export default function AdminPegawaiPage() {
 
       const json = await res.json();
       if (!res.ok) {
-        throw new Error(json.error || 'Gagal menambahkan pegawai');
+        throw new Error(json.error || (editingEmployee ? 'Gagal memperbarui pegawai' : 'Gagal menambahkan pegawai'));
       }
 
       setShowModal(false);
-      // Reset form
-      setNip('');
-      setName('');
-      setPosition('');
-      setUsername('');
-      fetchData();
+      await fetchData();
     } catch (err: any) {
       setModalError(err.message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteEmployee = async (employee: any) => {
+    const confirmed = window.confirm(
+      `Hapus data pegawai ${employee.name} (NIP ${employee.nip})? Akun login yang terhubung juga akan dihapus. Data yang memiliki riwayat pengajuan/persetujuan tidak dapat dihapus.`
+    );
+    if (!confirmed) return;
+
+    setDeletingEmployeeId(employee.id);
+    try {
+      const res = await authFetch(`/api/admin/employees/${employee.id}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal menghapus data pegawai');
+      await fetchData();
+    } catch (err: any) {
+      window.alert(err.message || 'Gagal menghapus data pegawai');
+    } finally {
+      setDeletingEmployeeId(null);
     }
   };
 
@@ -142,7 +200,7 @@ export default function AdminPegawaiPage() {
         </div>
 
         <button
-          onClick={() => setShowModal(true)}
+          onClick={openCreateModal}
           className="inline-flex items-center gap-2 px-4 py-2.5 bg-bapenda-navy-900 hover:bg-bapenda-navy-800 text-white font-bold rounded-xl text-xs sm:text-sm shadow-md transition"
         >
           <UserPlus className="w-4 h-4 text-amber-400" />
@@ -177,18 +235,19 @@ export default function AdminPegawaiPage() {
                 <th className="py-3 px-4">Jabatan & Unit Kerja</th>
                 <th className="py-3 px-4">Akun & Hak Akses</th>
                 <th className="py-3 px-4">Sertifikat TTE BSrE</th>
+                <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-400">
+                  <td colSpan={6} className="py-12 text-center text-slate-400">
                     Memuat data pegawai...
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-400">
+                  <td colSpan={6} className="py-12 text-center text-slate-400">
                     Tidak ditemukan pegawai.
                   </td>
                 </tr>
@@ -229,6 +288,29 @@ export default function AdminPegawaiPage() {
                         <span className="text-[11px] text-slate-400">Belum terpasang</span>
                       )}
                     </td>
+                    <td className="py-3.5 px-4">
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(emp)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-800"
+                          aria-label={`Edit ${emp.name}`}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEmployee(emp)}
+                          disabled={deletingEmployeeId === emp.id}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+                          aria-label={`Hapus ${emp.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          {deletingEmployeeId === emp.id ? 'Menghapus...' : 'Hapus'}
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))
               )}
@@ -237,14 +319,14 @@ export default function AdminPegawaiPage() {
         </div>
       </div>
 
-      {/* Modal Create Employee */}
+      {/* Create/edit employee modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-extrabold text-slate-900 text-lg flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-bapenda-navy-800" />
-                Tambah Pegawai Baru
+                {editingEmployee ? 'Edit Data Pegawai' : 'Tambah Pegawai Baru'}
               </h3>
               <button
                 onClick={() => setShowModal(false)}
@@ -260,7 +342,7 @@ export default function AdminPegawaiPage() {
               </div>
             )}
 
-            <form onSubmit={handleCreateEmployee} className="mt-4 space-y-4">
+            <form onSubmit={handleSaveEmployee} className="mt-4 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -362,6 +444,16 @@ export default function AdminPegawaiPage() {
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
+                    <label className="block text-xs text-slate-600 mb-1">Email</label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="nama@lampungprov.go.id"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                    />
+                  </div>
+                  <div>
                     <label className="block text-xs text-slate-600 mb-1">Username</label>
                     <input
                       type="text"
@@ -372,15 +464,18 @@ export default function AdminPegawaiPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-slate-600 mb-1">Kata Sandi</label>
+                    <label className="block text-xs text-slate-600 mb-1">
+                      Kata Sandi {editingEmployee?.user ? '(kosongkan jika tidak diubah)' : ''}
+                    </label>
                     <input
-                      type="text"
+                      type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
+                      placeholder={editingEmployee?.user ? 'Kosongkan jika tidak diubah' : 'Minimal 6 karakter'}
                       className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs"
                     />
                   </div>
-                  <div>
+                  <div className="sm:col-span-3">
                     <label className="block text-xs text-slate-600 mb-1">Role Akses</label>
                     <select
                       value={roleCode}
@@ -420,4 +515,3 @@ export default function AdminPegawaiPage() {
     </div>
   );
 }
-

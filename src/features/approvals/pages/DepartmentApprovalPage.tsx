@@ -8,6 +8,7 @@ import {
   Eye,
   RefreshCw,
   UserCheck,
+  Search,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
@@ -16,6 +17,7 @@ import { authFetch } from '@/lib/clientAuth';
 export default function PersetujuanBidangPage() {
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
 
   const fetchQueue = async () => {
     setLoading(true);
@@ -35,6 +37,15 @@ export default function PersetujuanBidangPage() {
   useEffect(() => {
     fetchQueue();
   }, []);
+
+  const filteredRequests = requests.filter((item) => {
+    const query = search.trim().toLowerCase();
+    return (
+      !query ||
+      [item.requestNumber, item.employee?.name, item.employee?.nip, item.letterType?.name]
+        .some((value) => String(value || '').toLowerCase().includes(query))
+    );
+  });
 
   return (
     <div className="space-y-6">
@@ -71,6 +82,20 @@ export default function PersetujuanBidangPage() {
           </span>
         </div>
 
+        <div className="border-b border-slate-100 bg-slate-50/70 p-4">
+          <label className="relative block max-w-xl">
+            <span className="sr-only">Cari antrean pengajuan</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Cari nomor pengajuan, nama, NIP, atau jenis surat..."
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm shadow-sm focus:border-bapenda-navy-600 focus:outline-none focus:ring-4 focus:ring-bapenda-navy-900/10"
+            />
+          </label>
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm">
             <thead className="bg-slate-100/70 text-slate-600 font-semibold border-b border-slate-200">
@@ -90,15 +115,19 @@ export default function PersetujuanBidangPage() {
                     Memuat antrean bidang...
                   </td>
                 </tr>
-              ) : requests.length === 0 ? (
+              ) : filteredRequests.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-slate-400">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-                    Tidak ada pengajuan yang menunggu telaah Kepala Bidang.
+                    {requests.length === 0 ? (
+                      <>
+                        <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+                        Tidak ada pengajuan yang menunggu telaah Kepala Bidang.
+                      </>
+                    ) : 'Tidak ada pengajuan yang cocok dengan pencarian.'}
                   </td>
                 </tr>
               ) : (
-                requests.map((item) => {
+                filteredRequests.map((item) => {
                   const ruanganApproval = item.approvals?.find((a: any) => a.stepOrder === 1);
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
@@ -165,4 +194,3 @@ export default function PersetujuanBidangPage() {
     </div>
   );
 }
-

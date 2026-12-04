@@ -14,6 +14,7 @@ import {
   BarChart2,
   Building,
   Users,
+  Search,
 } from 'lucide-react';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { format } from 'date-fns';
@@ -24,6 +25,8 @@ export default function DashboardPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [requestSearch, setRequestSearch] = useState('');
+  const [requestStatus, setRequestStatus] = useState('ALL');
 
   useEffect(() => {
     async function loadData() {
@@ -52,6 +55,14 @@ export default function DashboardPage() {
   }, []);
 
   const role = currentUser?.role || 'PEGAWAI';
+  const filteredDashboardRequests = requests.filter((request) => {
+    const query = requestSearch.trim().toLowerCase();
+    const matchesSearch =
+      !query ||
+      [request.requestNumber, request.employee?.name, request.employee?.nip, request.letterType?.name]
+        .some((value) => String(value || '').toLowerCase().includes(query));
+    return matchesSearch && (requestStatus === 'ALL' || request.status === requestStatus);
+  });
 
   // Metrics computation
   const totalCount = requests.length;
@@ -394,7 +405,7 @@ export default function DashboardPage() {
 
       {/* Recent Submissions Table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div className="p-5 border-b border-slate-100 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h3 className="font-bold text-slate-900 text-base">Pengajuan Terkini</h3>
             <p className="text-xs text-slate-500">Daftar permohonan izin dalam sistem SIPERIZIN</p>
@@ -406,6 +417,36 @@ export default function DashboardPage() {
             <span>Lihat Semua</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
+        </div>
+
+        <div className="grid gap-3 border-b border-slate-100 bg-slate-50/70 p-4 sm:grid-cols-[minmax(0,1fr)_220px]">
+          <label className="relative block">
+            <span className="sr-only">Cari pengajuan</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={requestSearch}
+              onChange={(event) => setRequestSearch(event.target.value)}
+              placeholder="Cari nomor, nama, NIP, atau jenis surat..."
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm shadow-sm focus:border-bapenda-navy-600 focus:outline-none focus:ring-4 focus:ring-bapenda-navy-900/10"
+            />
+          </label>
+          <label>
+            <span className="sr-only">Filter status pengajuan</span>
+            <select
+              value={requestStatus}
+              onChange={(event) => setRequestStatus(event.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm shadow-sm focus:border-bapenda-navy-600 focus:outline-none focus:ring-4 focus:ring-bapenda-navy-900/10"
+            >
+              <option value="ALL">Semua status</option>
+              <option value="MENUNGGU_KEPALA_RUANGAN">Menunggu Kepala Ruangan</option>
+              <option value="MENUNGGU_KEPALA_BIDANG">Menunggu Kepala Bidang</option>
+              <option value="MENUNGGU_KEPALA_BADAN">Menunggu Kepala Badan</option>
+              <option value="DISETUJUI">Disetujui</option>
+              <option value="DITOLAK">Ditolak</option>
+              <option value="PERLU_REVISI">Perlu revisi</option>
+            </select>
+          </label>
         </div>
 
         <div className="overflow-x-auto">
@@ -421,14 +462,14 @@ export default function DashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {requests.length === 0 ? (
+              {filteredDashboardRequests.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-slate-400 text-xs">
-                    Belum ada pengajuan perizinan.
+                    {requests.length === 0 ? 'Belum ada pengajuan perizinan.' : 'Tidak ada pengajuan yang cocok dengan pencarian atau filter.'}
                   </td>
                 </tr>
               ) : (
-                requests.map((item) => (
+                filteredDashboardRequests.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="py-3 px-4 font-mono font-medium text-slate-900">
                       {item.requestNumber}
@@ -468,4 +509,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
